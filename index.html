@@ -333,6 +333,12 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
             <span>Imprimir</span>
           </button>
+
+          <!-- Botão Gerar Comprovante / Nota -->
+          <button type="button" onclick="abrirComprovante()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 active:scale-95 rounded-xl transition shadow-lg shadow-purple-950/40 border border-purple-400/30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Comprovante / Nota</span>
+          </button>
         </div>
       </div>
 
@@ -524,6 +530,156 @@
         <button type="button" onclick="imprimirOrcamento()" class="px-6 py-2.5 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl transition shadow-lg shadow-amber-500/20">
           Imprimir
         </button>
+        <button type="button" onclick="abrirComprovante()" class="px-5 py-2.5 text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 rounded-xl transition shadow-lg shadow-purple-950/40 flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Gerar Comprovante / Nota</span>
+        </button>
+      </div>
+
+    </div>
+
+
+    <!-- ====================================================== -->
+    <!-- ETAPA 3: COMPROVANTE / NOTA DE PRESTAÇÃO DE SERVIÇOS   -->
+    <!-- ====================================================== -->
+    <div id="comprovanteSection" class="hidden space-y-5">
+
+      <!-- Barra de Controle do Comprovante (no-print) -->
+      <div class="no-print bg-[#141722] border border-[#262b3c] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="voltarParaOrcamento()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-gray-200 bg-[#1e2333] hover:bg-[#293046] border border-[#2f374e] rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            <span>← Voltar ao Orçamento</span>
+          </button>
+          <span class="text-xs text-purple-400 font-medium flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></span>
+            Comprovante pronto para emissão!
+          </span>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2.5">
+          <button type="button" onclick="compartilharPdfComprovante(this)" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 active:scale-95 rounded-xl transition shadow-lg shadow-blue-950/40 border border-blue-400/30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            <span>Partilhar PDF</span>
+          </button>
+
+          <button type="button" onclick="imprimirComprovante()" class="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-xl transition shadow-lg shadow-amber-500/25">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span>Imprimir Comprovante</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DOCUMENTO DO COMPROVANTE (A4) -->
+      <div id="printAreaComprovante" class="w-full max-w-[210mm] mx-auto bg-white text-gray-800 rounded-xl shadow-2xl overflow-hidden border border-gray-200 font-sans text-xs">
+        
+        <!-- Cabeçalho Estilo Nota / Comprovante -->
+        <div class="bg-gray-900 text-white p-6 flex flex-wrap items-center justify-between gap-4 border-b-4 border-amber-500">
+          <div class="flex items-center gap-4">
+            <img src="./imagem/logo.png" alt="Prezzoto Martelinho de Ouro" class="h-14 object-contain" />
+            <div>
+              <h2 class="text-base font-extrabold tracking-wide font-brand text-white">PREZZOTO MARTELINHO DE OURO</h2>
+              <p class="text-[11px] text-gray-300">Celso Prezzoto Filho • Funilaria & Estética Automotiva</p>
+              <p class="text-[10px] text-gray-400 mt-0.5">CNPJ: 58.583.308/0001-97 • Av. Santos Dumont, 100 - Goioerê / PR</p>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <span class="inline-block px-3 py-1 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold uppercase tracking-widest mb-1">
+              Comprovante de Serviço
+            </span>
+            <p class="text-sm font-bold text-amber-400 font-mono">REF: <span id="compNumeroDoc">#0024</span></p>
+            <p class="text-[10px] text-gray-400">Emitido em: <span id="compDataEmissao"></span></p>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-5">
+
+          <!-- Declaração de Recebimento -->
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-4 text-gray-800 leading-relaxed">
+            <p class="text-xs">
+              Recebemos de <strong id="compDeclCliente" class="text-gray-900"></strong>
+              (CPF/CNPJ: <strong id="compDeclDoc" class="text-gray-900"></strong>)
+              a importância de <strong id="compDeclValor" class="text-emerald-700 text-sm font-extrabold"></strong>,
+              referente à prestação dos serviços automotivos discriminados abaixo no veículo
+              <strong id="compDeclVeiculo" class="text-gray-900"></strong>
+              (Placa: <strong id="compDeclPlaca" class="font-mono text-gray-900"></strong>),
+              dando plena e geral quitação pelo serviço realizado.
+            </p>
+          </div>
+
+          <!-- Dados do Cliente e Veículo -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70">
+              <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">Tomador do Serviço (Cliente)</span>
+              <p class="font-bold text-gray-900" id="compClienteNome"></p>
+              <p class="text-gray-600">CPF/CNPJ: <span id="compClienteDoc"></span></p>
+              <p class="text-gray-600">Telefone: <span id="compClienteTel"></span></p>
+              <p class="text-gray-600">Endereço: <span id="compClienteEnd"></span></p>
+            </div>
+            <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70">
+              <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">Veículo Atendido</span>
+              <p class="font-bold text-gray-900" id="compVeiculoModelo"></p>
+              <p class="text-gray-600">Placa: <span id="compVeiculoPlaca" class="font-mono font-semibold text-gray-900"></span></p>
+              <p class="text-gray-600">Ano/Cor: <span id="compVeiculoAnoCor"></span></p>
+              <p class="text-gray-600">Forma de Pagamento: <strong id="compPagamento" class="text-gray-900"></strong></p>
+            </div>
+          </div>
+
+          <!-- Tabela Resumo dos Serviços -->
+          <div class="border border-gray-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-gray-900 text-white font-semibold text-[11px]">
+                  <th class="py-2 px-3 w-10 text-center text-amber-400">#</th>
+                  <th class="py-2 px-3">Discriminação dos Serviços Executados</th>
+                  <th class="py-2 px-3 w-16 text-center">Qtd</th>
+                  <th class="py-2 px-3 w-28 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody id="compTabelaItens" class="divide-y divide-gray-200 text-gray-800">
+                <!-- Preenchido via script.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Totais do Comprovante -->
+          <div class="flex justify-end">
+            <div class="w-full sm:w-72 border border-gray-200 rounded-lg p-3.5 bg-gray-50 space-y-1.5">
+              <div class="flex justify-between text-xs text-gray-600">
+                <span>Subtotal:</span>
+                <span id="compSubtotal" class="font-semibold text-gray-900">R$ 0,00</span>
+              </div>
+              <div id="compLinhaDesconto" class="flex justify-between text-xs text-emerald-600 font-medium">
+                <span>Desconto:</span>
+                <span id="compDesconto">- R$ 0,00</span>
+              </div>
+              <div class="border-t border-gray-300 pt-2 flex justify-between items-center">
+                <span class="text-xs uppercase font-bold text-gray-900">Total Pago:</span>
+                <span id="compTotalPago" class="text-base font-extrabold text-emerald-700 font-brand">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Assinatura da Oficina -->
+          <div class="pt-8 grid grid-cols-2 gap-8 text-center text-xs">
+            <div class="border-t border-gray-400 pt-2">
+              <p class="font-bold text-gray-900" id="compAssinaturaCliente"></p>
+              <p class="text-[10px] text-gray-500">Cliente / Recebimento do Veículo</p>
+            </div>
+            <div class="border-t border-gray-400 pt-2">
+              <p class="font-bold text-gray-900">Prezzoto Martelinho de Ouro</p>
+              <p class="text-[10px] text-gray-500">Celso Prezzoto Filho • CNPJ: 58.583.308/0001-97</p>
+            </div>
+          </div>
+
+          <!-- Rodapé -->
+          <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between text-[9px] text-gray-400">
+            <span>Documento auxiliar de recibo e comprovação de serviços prestados.</span>
+            <span>Goioerê - PR</span>
+          </div>
+
+        </div>
       </div>
 
     </div>

@@ -644,3 +644,179 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
+
+
+/**
+ * ==========================================================================
+ * COMPROVANTE / NOTA DE PRESTAÇÃO DE SERVIÇOS
+ * ==========================================================================
+ */
+
+function abrirComprovante() {
+  // Atualiza os dados base primeiro
+  atualizarPreview();
+
+  const numDoc = document.getElementById('inpNumero')?.value || '#0001';
+  const cliNome = document.getElementById('inpClienteNome')?.value || 'Não informado';
+  const cliDoc = document.getElementById('inpClienteDoc')?.value || 'Não informado';
+  const cliTel = document.getElementById('inpClienteTelefone')?.value || 'Não informado';
+  const cliEnd = document.getElementById('inpClienteEndereco')?.value || 'Goioerê - PR';
+  const veicModelo = document.getElementById('inpVeiculoModelo')?.value || 'Não informado';
+  const veicPlaca = (document.getElementById('inpVeiculoPlaca')?.value || '---').toUpperCase();
+  const veicAno = document.getElementById('inpVeiculoAno')?.value || '---';
+  const veicCor = document.getElementById('inpVeiculoCor')?.value || '---';
+  const pagamento = document.getElementById('inpPagamento')?.value || 'A combinar';
+
+  // Data e hora atual da emissão do comprovante
+  const agora = new Date();
+  const dataHoraFormatada = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  // Preenche os campos do comprovante
+  setText('compNumeroDoc', numDoc);
+  setText('compDataEmissao', dataHoraFormatada);
+  setText('compDeclCliente', cliNome);
+  setText('compDeclDoc', cliDoc);
+  setText('compDeclVeiculo', veicModelo);
+  setText('compDeclPlaca', veicPlaca);
+
+  setText('compClienteNome', cliNome);
+  setText('compClienteDoc', cliDoc);
+  setText('compClienteTel', cliTel);
+  setText('compClienteEnd', cliEnd);
+  setText('compAssinaturaCliente', cliNome);
+
+  setText('compVeiculoModelo', veicModelo);
+  setText('compVeiculoPlaca', veicPlaca);
+  setText('compVeiculoAnoCor', `${veicAno} • ${veicCor}`);
+  setText('compPagamento', pagamento);
+
+  // Preenche tabela de serviços e calcula totais
+  const tabela = document.getElementById('compTabelaItens');
+  let subtotal = 0;
+  if (tabela) {
+    tabela.innerHTML = '';
+    if (itensOrcamento.length === 0) {
+      tabela.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-4 px-3 text-center text-gray-400 italic text-xs">
+            Nenhum serviço discriminado.
+          </td>
+        </tr>`;
+    } else {
+      itensOrcamento.forEach((item, index) => {
+        const itemSub = item.quantidade * item.valorUnitario;
+        subtotal += itemSub;
+        const tr = document.createElement('tr');
+        tr.className = index % 2 === 0 ? 'bg-white' : 'bg-gray-50/60';
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-center text-gray-500 font-mono text-[11px]">${String(index + 1).padStart(2, '0')}</td>
+          <td class="py-2 px-3 font-medium text-gray-900">${escapeHtml(item.descricao || 'Serviço executado')}</td>
+          <td class="py-2 px-3 text-center text-gray-700">${item.quantidade}</td>
+          <td class="py-2 px-3 text-right font-semibold text-gray-900">${formatarMoeda(itemSub)}</td>
+        `;
+        tabela.appendChild(tr);
+      });
+    }
+  }
+
+  const desconto = parseFloat(document.getElementById('inpDesconto')?.value) || 0;
+  const totalGeral = Math.max(0, subtotal - desconto);
+
+  setText('compSubtotal', formatarMoeda(subtotal));
+  setText('compDesconto', '- ' + formatarMoeda(desconto));
+  setText('compTotalPago', formatarMoeda(totalGeral));
+  setText('compDeclValor', formatarMoeda(totalGeral));
+
+  const linhaDesc = document.getElementById('compLinhaDesconto');
+  if (linhaDesc) linhaDesc.style.display = desconto > 0 ? 'flex' : 'none';
+
+  // Alterna a visualização
+  document.getElementById('previewSection')?.classList.add('hidden');
+  const compSec = document.getElementById('comprovanteSection');
+  if (compSec) {
+    compSec.classList.remove('hidden');
+    compSec.classList.add('fade-in');
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function voltarParaOrcamento() {
+  document.getElementById('comprovanteSection')?.classList.add('hidden');
+  const prevSec = document.getElementById('previewSection');
+  if (prevSec) {
+    prevSec.classList.remove('hidden');
+    prevSec.classList.add('fade-in');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function imprimirComprovante() {
+  document.body.classList.add('printing-comprovante');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-comprovante');
+  }, 500);
+}
+
+async function compartilharPdfComprovante(btnElement) {
+  const element = document.getElementById('printAreaComprovante');
+  if (!element || typeof html2pdf === 'undefined') {
+    alert('Não foi possível gerar o PDF no momento.');
+    return;
+  }
+
+  const numDoc = (document.getElementById('inpNumero')?.value || '#0001').replace(/[^a-zA-Z0-9_-]/g, '');
+  const cliNome = (document.getElementById('inpClienteNome')?.value || 'Cliente')
+    .trim()
+    .replace(/[^a-zA-Z0-9À-ÿ\s_-]/g, '')
+    .replace(/\s+/g, '_');
+  const nomeArquivo = `Comprovante_PREZZOTO_${numDoc}_${cliNome}.pdf`;
+
+  let originalHtml = '';
+  if (btnElement) {
+    originalHtml = btnElement.innerHTML;
+    btnElement.disabled = true;
+    btnElement.innerHTML = `<span>Gerando PDF...</span>`;
+  }
+
+  try {
+    const opt = {
+      margin: [4, 4, 4, 4],
+      filename: nomeArquivo,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true, scrollY: 0 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    const pdfBlob = await html2pdf().set(opt).from(element).outputPdf('blob');
+    const pdfFile = new File([pdfBlob], nomeArquivo, { type: 'application/pdf' });
+
+    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      await navigator.share({
+        files: [pdfFile],
+        title: `Comprovante ${numDoc} - Prezzoto Martelinho de Ouro`,
+        text: `Segue o comprovante dos serviços realizados.`
+      });
+    } else {
+      const downloadUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
+    }
+  } catch (erro) {
+    if (erro.name !== 'AbortError') {
+      console.error('Erro ao gerar PDF do comprovante:', erro);
+      alert('Erro ao gerar o PDF: ' + erro.message);
+    }
+  } finally {
+    if (btnElement) {
+      btnElement.disabled = false;
+      btnElement.innerHTML = originalHtml;
+    }
+  }
+}
