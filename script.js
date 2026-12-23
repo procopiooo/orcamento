@@ -51,6 +51,7 @@ let ultimoIdGerado = 0;
 let itensOrcamento = [];
 let orcamentoId = gerarId();
 let telaAtual = 'formulario';
+let convite = null; // evento do navegador que permite instalar o app com um toque
 
 document.addEventListener('DOMContentLoaded', () => {
   carregarImagens();
@@ -59,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
   atualizarPreview();
   mostrarTela('formulario');
   esconderCarregando();
+  prepararInstalacao();
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -783,4 +785,47 @@ function excluirDoHistorico(id) {
   if (!registro || !confirm(`Excluir o orçamento ${registro.numero} de ${registro.clienteNome}? Esta ação não pode ser desfeita.`)) return;
   gravarHistorico(lerHistorico().filter((o) => o.id !== id));
   renderizarHistorico();
+}
+
+/**
+ * ==========================================================================
+ * INSTALAÇÃO COMO APP (PWA)
+ * ==========================================================================
+ */
+
+function prepararInstalacao() {
+  // Aberto como arquivo local (file://) não há instalação
+  if (!location.protocol.startsWith('http')) return;
+
+  const manifesto = document.createElement('link');
+  manifesto.rel = 'manifest';
+  manifesto.href = './manifest.webmanifest';
+  document.head.appendChild(manifesto);
+
+  navigator.serviceWorker?.register('./sw.js').catch((e) => console.warn('Modo offline indisponível:', e));
+
+  window.addEventListener('beforeinstallprompt', (evento) => {
+    evento.preventDefault();
+    convite = evento;
+    el('navBtnInstalar').classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', () => el('navBtnInstalar').classList.add('hidden'));
+
+  // O iPhone/iPad não oferece instalação automática: o botão mostra o passo a passo
+  if (ehAppleMovel() && !navigator.standalone) el('navBtnInstalar').classList.remove('hidden');
+}
+
+function ehAppleMovel() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+async function instalarApp() {
+  if (!convite) {
+    alert('Para instalar no iPhone ou iPad:\n\n1. Abra esta página no Safari\n2. Toque em Compartilhar (quadrado com a seta para cima)\n3. Escolha "Adicionar à Tela de Início"');
+    return;
+  }
+  convite.prompt();
+  await convite.userChoice;
+  convite = null; // o convite só pode ser usado uma vez
+  el('navBtnInstalar').classList.add('hidden');
 }
