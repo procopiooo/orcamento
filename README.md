@@ -69,6 +69,7 @@ Este gerador foi concebido como uma aplicação web moderna, reativa e **100% cl
 - Recibo com declaração de quitação do valor total. Não substitui a nota fiscal.
 
 ### 8. ⚡ Zero Instalação e Funcionamento Offline
+- **Instalável no celular e no computador:** no site publicado, o botão **Instalar app** cria o ícone na tela inicial. Depois da primeira visita, abre também sem internet.
 - Não requer `npm install`, `docker` nem back-end. Basta dar um duplo clique em `index.html`, mantendo a pasta completa. Só o envio pelo WhatsApp precisa de internet.
 
 ---
@@ -80,6 +81,8 @@ orcamento/
 ├── index.html             # Formulário, folha A4 do orçamento e comprovante
 ├── style.css              # Tipografia, layout da folha A4 e regras de impressão
 ├── script.js              # Cálculo, telas, PDF, WhatsApp e histórico
+├── sw.js                  # Funcionamento offline do site publicado
+├── manifest.webmanifest   # Nome e ícones do app instalado
 ├── imagens.js             # Imagens embutidas (gerado, não editar)
 ├── imagem/                # Imagens originais e logo-web.png (versão usada no app)
 ├── vendor/                # Tailwind compilado, html2pdf.js e fontes

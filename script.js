@@ -51,6 +51,7 @@ let ultimoIdGerado = 0;
 let itensOrcamento = [];
 let orcamentoId = gerarId();
 let telaAtual = 'formulario';
+let convite = null; // evento do navegador que permite instalar o app com um toque
 
 document.addEventListener('DOMContentLoaded', () => {
   carregarImagens();
@@ -58,6 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
   renderizarItensForm();
   atualizarPreview();
   mostrarTela('formulario');
+  esconderCarregando();
+  prepararInstalacao();
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -133,6 +136,18 @@ function carregarImagens() {
     if (alvo.tagName === 'IMG') alvo.src = src;
     else alvo.style.backgroundImage = `url("${src}")`;
   });
+}
+
+/** Mostra a tela de carregamento e espera ela aparecer antes de seguir com o trabalho pesado */
+function mostrarCarregando(texto) {
+  setText('textoCarregando', texto);
+  el('telaCarregando').classList.remove('oculta');
+  return new Promise((pronto) => setTimeout(pronto, 300));
+}
+
+function esconderCarregando() {
+  el('telaCarregando').classList.remove('abertura');
+  el('telaCarregando').classList.add('oculta');
 }
 
 function abrirModal(id) {
@@ -472,11 +487,8 @@ async function compartilharPdf(btnElement) {
   const cliente = valorCampo('clienteNome').replace(/[^a-zA-Z0-9À-ÿ\s_-]/g, '').replace(/\s+/g, '_');
   const nomeArquivo = `${ehComprovante ? 'Comprovante' : 'Orcamento'}_PREZZOTO_${numero}_${cliente}.pdf`;
 
-  const htmlOriginal = btnElement?.innerHTML;
-  if (btnElement) {
-    btnElement.disabled = true;
-    btnElement.innerHTML = '<span>Gerando PDF...</span>';
-  }
+  if (btnElement) btnElement.disabled = true;
+  await mostrarCarregando('Gerando PDF...');
 
   try {
     // A classe modo-pdf fixa o layout de A4 mesmo em telas pequenas
@@ -495,6 +507,8 @@ async function compartilharPdf(btnElement) {
       .from(folha)
       .outputPdf('blob');
 
+    esconderCarregando();
+
     const arquivo = new File([pdfBlob], nomeArquivo, { type: 'application/pdf' });
     if (navigator.canShare?.({ files: [arquivo] })) {
       try {
@@ -510,13 +524,11 @@ async function compartilharPdf(btnElement) {
     el('btnWhatsappPosPdf').classList.toggle('hidden', ehComprovante);
     abrirModal('modalPdfDownload');
   } catch (erro) {
+    esconderCarregando();
     console.error('Erro ao gerar PDF:', erro);
     alert('Não foi possível gerar o PDF: ' + erro.message);
   } finally {
-    if (btnElement) {
-      btnElement.disabled = false;
-      btnElement.innerHTML = htmlOriginal;
-    }
+    if (btnElement) btnElement.disabled = false;
   }
 }
 
@@ -773,4 +785,47 @@ function excluirDoHistorico(id) {
   if (!registro || !confirm(`Excluir o orçamento ${registro.numero} de ${registro.clienteNome}? Esta ação não pode ser desfeita.`)) return;
   gravarHistorico(lerHistorico().filter((o) => o.id !== id));
   renderizarHistorico();
+}
+
+/**
+ * ==========================================================================
+ * INSTALAÇÃO COMO APP (PWA)
+ * ==========================================================================
+ */
+
+function prepararInstalacao() {
+  // Aberto como arquivo local (file://) não há instalação
+  if (!location.protocol.startsWith('http')) return;
+
+  const manifesto = document.createElement('link');
+  manifesto.rel = 'manifest';
+  manifesto.href = './manifest.webmanifest';
+  document.head.appendChild(manifesto);
+
+  navigator.serviceWorker?.register('./sw.js').catch((e) => console.warn('Modo offline indisponível:', e));
+
+  window.addEventListener('beforeinstallprompt', (evento) => {
+    evento.preventDefault();
+    convite = evento;
+    el('navBtnInstalar').classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', () => el('navBtnInstalar').classList.add('hidden'));
+
+  // O iPhone/iPad não oferece instalação automática: o botão mostra o passo a passo
+  if (ehAppleMovel() && !navigator.standalone) el('navBtnInstalar').classList.remove('hidden');
+}
+
+function ehAppleMovel() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+async function instalarApp() {
+  if (!convite) {
+    alert('Para instalar no iPhone ou iPad:\n\n1. Abra esta página no Safari\n2. Toque em Compartilhar (quadrado com a seta para cima)\n3. Escolha "Adicionar à Tela de Início"');
+    return;
+  }
+  convite.prompt();
+  await convite.userChoice;
+  convite = null; // o convite só pode ser usado uma vez
+  el('navBtnInstalar').classList.add('hidden');
 }
