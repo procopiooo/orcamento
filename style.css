@@ -72,7 +72,7 @@ body {
   background: #0b0c10;
   color: #d1d5db;
   font-size: 0.875rem;
-  transition: opacity 0.25s, visibility 0.25s;
+  transition: opacity 0.35s, visibility 0.35s;
 }
 
 #telaCarregando.oculta {
@@ -92,6 +92,75 @@ body {
   border-top-color: #f59e0b;
   border-radius: 50%;
   animation: girar 0.8s linear infinite;
+}
+
+/* Animação de abertura: um facho dourado percorre a tela revelando o logo */
+.abertura-logo {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .abertura:not(.rapida) .carregando-giro,
+  .abertura:not(.rapida) #textoCarregando {
+    visibility: hidden;
+  }
+
+  .abertura:not(.rapida) .abertura-logo {
+    animation: logoAssentar 1.5s ease-out both;
+  }
+
+  .abertura:not(.rapida) .abertura-logo img {
+    animation: logoRevelar 0.9s 0.15s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  .abertura:not(.rapida) .abertura-logo::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    bottom: -40%;
+    left: 0;
+    width: 3px;
+    border-radius: 3px;
+    background: #fcd34d;
+    box-shadow: 0 0 14px 4px rgba(245, 158, 11, 0.7), 0 0 50px 14px rgba(245, 158, 11, 0.35);
+    animation: fachoCorrer 0.9s 0.15s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  .abertura:not(.rapida) .abertura-logo::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -18px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #f59e0b, transparent);
+    animation: linhaAbrir 0.45s 0.9s ease-out both;
+  }
+
+  .abertura:not(.rapida).oculta .abertura-logo {
+    transform: scale(1.12);
+    transition: transform 0.35s ease-in;
+    animation: none;
+  }
+}
+
+@keyframes logoRevelar {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes fachoCorrer {
+  0% { left: 0; opacity: 0; }
+  12%, 80% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+@keyframes linhaAbrir {
+  from { transform: scaleX(0); opacity: 0; }
+}
+
+@keyframes logoAssentar {
+  from { transform: scale(0.94); }
 }
 
 @keyframes girar {

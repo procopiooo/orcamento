@@ -22,10 +22,19 @@
 
   <!-- TELA DE CARREGAMENTO (abertura do app e geração do PDF) -->
   <div id="telaCarregando" class="no-print abertura" role="status" aria-live="polite">
-    <img src="./imagem/logo-web.png" width="220" height="46" alt="Prezzoto Martelinho de Ouro" />
+    <div class="abertura-logo">
+      <img src="./imagem/logo-web.png" width="280" height="58" alt="Prezzoto Martelinho de Ouro" />
+    </div>
     <span class="carregando-giro" aria-hidden="true"></span>
     <p id="textoCarregando">Carregando...</p>
   </div>
+  <script>
+    // A animação roda uma vez por abertura; ao recarregar a página, vai direto
+    try {
+      if (sessionStorage.getItem('prezzoto_abertura')) document.getElementById('telaCarregando').classList.add('rapida');
+      sessionStorage.setItem('prezzoto_abertura', '1');
+    } catch (e) {}
+  </script>
 
   <!-- ======================================================== -->
   <!-- BARRA DE NAVEGAÇÃO SUPERIOR (NO-PRINT)                   -->

@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderizarItensForm();
   atualizarPreview();
   mostrarTela('formulario');
-  esconderCarregando();
+  encerrarAbertura();
   prepararInstalacao();
 
   document.addEventListener('keydown', (e) => {
@@ -141,13 +141,22 @@ function carregarImagens() {
 /** Mostra a tela de carregamento e espera ela aparecer antes de seguir com o trabalho pesado */
 function mostrarCarregando(texto) {
   setText('textoCarregando', texto);
-  el('telaCarregando').classList.remove('oculta');
+  el('telaCarregando').classList.remove('abertura', 'oculta');
   return new Promise((pronto) => setTimeout(pronto, 300));
 }
 
 function esconderCarregando() {
-  el('telaCarregando').classList.remove('abertura');
   el('telaCarregando').classList.add('oculta');
+}
+
+/** Espera a animação de abertura terminar; um toque na tela pula direto para o app */
+async function encerrarAbertura() {
+  const tela = el('telaCarregando');
+  tela.addEventListener('click', () => tela.classList.contains('abertura') && esconderCarregando());
+  const animacao = tela.querySelector('.abertura-logo').getAnimations?.()[0];
+  await animacao?.finished.catch(() => {}); // rejeita quando a abertura é pulada
+  // Se um PDF já começou a ser gerado, a tela pertence a ele
+  if (tela.classList.contains('abertura')) esconderCarregando();
 }
 
 function abrirModal(id) {
