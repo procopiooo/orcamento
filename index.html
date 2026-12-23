@@ -5,31 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gerador de Orçamentos | Prezzoto Martelinho de Ouro</title>
   
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              gold: '#F59E0B',
-              'gold-light': '#FCD34D',
-              'gold-dark': '#B45309',
-              dark: '#0F1117',
-              darker: '#090A0F',
-              card: '#181B23',
-              border: '#282D3D'
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Biblioteca para Geração e Partilha de PDF do lado do cliente -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Dependências locais (funcionam sem internet) -->
+  <link rel="stylesheet" href="./vendor/tailwind.css" />
+  <script defer src="./vendor/html2pdf.bundle.min.js"></script>
 
   <!-- Estilos Customizados & Regras de Impressão A4 -->
   <link rel="stylesheet" href="./style.css" />
@@ -44,8 +22,8 @@
       
       <!-- Logotipo e Identificação da Oficina -->
       <div class="flex items-center gap-3.5">
-        <div class="h-12 w-12 rounded-xl bg-black/60 border border-amber-500/30 flex items-center justify-center p-1.5 shadow-lg shadow-amber-500/5">
-          <img src="./imagem/logo.png" alt="Prezzoto Martelinho de Ouro" class="h-full w-full object-contain" />
+        <div class="h-12 rounded-xl bg-black/60 border border-amber-500/30 flex items-center justify-center px-3 shadow-lg shadow-amber-500/5">
+          <img data-imagem="logo" alt="Prezzoto Martelinho de Ouro" class="h-5 w-auto" />
         </div>
         <div>
           <div class="flex items-center gap-2">
@@ -65,10 +43,16 @@
           <span>Novo</span>
         </button>
 
+        <!-- Botão Histórico (Sempre visível) -->
+        <button type="button" onclick="abrirHistorico()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-gray-300 bg-[#1c202e] hover:bg-[#252b3d] hover:text-white border border-[#2c3349] rounded-lg transition-all shadow-sm">
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Histórico</span>
+        </button>
+
         <!-- Botão de Voltar para Edição (Exibido apenas na tela de PDF) -->
-        <button type="button" id="navBtnVoltar" onclick="voltarParaEdicao()" class="hidden inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-gray-200 bg-[#1f2436] hover:bg-[#2a3149] border border-[#313955] rounded-lg transition-all shadow-sm">
+        <button type="button" id="navBtnVoltar" onclick="voltarParaEdicao()" class="hidden max-sm:!hidden inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-gray-200 bg-[#1f2436] hover:bg-[#2a3149] border border-[#313955] rounded-lg transition-all shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-          <span>← Voltar e Editar</span>
+          <span>Voltar e Editar</span>
         </button>
 
         <!-- Botão Concluir e Visualizar PDF (Exibido na etapa de preenchimento) -->
@@ -78,19 +62,19 @@
         </button>
 
         <!-- Botão Partilhar Orçamento (WhatsApp) -->
-        <button type="button" id="navBtnPartilhar" onclick="partilharOrcamento()" class="hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-95 rounded-lg transition-all shadow-lg shadow-emerald-950/40 border border-emerald-400/30">
+        <button type="button" id="navBtnPartilhar" onclick="partilharOrcamento()" class="hidden max-sm:!hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-95 rounded-lg transition-all shadow-lg shadow-emerald-950/40 border border-emerald-400/30">
           <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
           <span>WhatsApp</span>
         </button>
 
         <!-- Botão Partilhar PDF (Arquivo) -->
-        <button type="button" id="navBtnPartilharPdf" onclick="compartilharPdf(this)" class="hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 active:scale-95 rounded-lg transition-all shadow-lg shadow-blue-950/40 border border-blue-400/30">
+        <button type="button" id="navBtnPartilharPdf" onclick="compartilharPdf(this)" class="hidden max-sm:!hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 active:scale-95 rounded-lg transition-all shadow-lg shadow-blue-950/40 border border-blue-400/30">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
           <span class="btn-text">Partilhar PDF</span>
         </button>
 
         <!-- Botão Imprimir (Exibido na tela de PDF) -->
-        <button type="button" id="navBtnImprimir" onclick="imprimirOrcamento()" class="hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-lg transition-all shadow-lg shadow-amber-500/20">
+        <button type="button" id="navBtnImprimir" onclick="imprimirDocumento()" class="hidden max-sm:!hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-lg transition-all shadow-lg shadow-amber-500/20">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
           <span>Imprimir</span>
         </button>
@@ -137,15 +121,15 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Nº Orçamento</label>
+            <label for="inpNumero" class="block text-xs font-medium text-gray-300 mb-1">Nº Orçamento</label>
             <input type="text" id="inpNumero" value="#0024" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Data de Emissão</label>
+            <label for="inpData" class="block text-xs font-medium text-gray-300 mb-1">Data de Emissão</label>
             <input type="date" id="inpData" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Validade da Proposta</label>
+            <label for="inpValidade" class="block text-xs font-medium text-gray-300 mb-1">Validade da Proposta</label>
             <div class="relative flex items-center">
               <input type="number" id="inpValidade" value="15" min="1" max="365" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 pr-12 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
               <span class="absolute right-3 text-xs text-gray-400 pointer-events-none font-medium">dias</span>
@@ -166,19 +150,19 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div class="sm:col-span-2">
-            <label class="block text-xs font-medium text-gray-300 mb-1">Nome do Cliente / Razão Social <span class="text-amber-500">*</span></label>
-            <input type="text" id="inpClienteNome" placeholder="Ex: Roberto Carlos da Silva" value="João Pereira da Silva" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpClienteNome" class="block text-xs font-medium text-gray-300 mb-1">Nome do Cliente / Razão Social <span class="text-amber-500">*</span></label>
+            <input type="text" id="inpClienteNome" placeholder="Ex: Roberto Carlos da Silva" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">WhatsApp / Telefone</label>
-            <input type="text" id="inpClienteTelefone" placeholder="(44) 99999-9999" value="(44) 99876-5432" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpClienteTelefone" class="block text-xs font-medium text-gray-300 mb-1">WhatsApp / Telefone</label>
+            <input type="text" id="inpClienteTelefone" placeholder="(44) 99999-9999" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">CPF / CNPJ</label>
-            <input type="text" id="inpClienteDoc" placeholder="000.000.000-00" value="123.456.789-00" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpClienteDoc" class="block text-xs font-medium text-gray-300 mb-1">CPF / CNPJ</label>
+            <input type="text" id="inpClienteDoc" placeholder="000.000.000-00" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs font-medium text-gray-300 mb-1">Cidade / Endereço</label>
+            <label for="inpClienteEndereco" class="block text-xs font-medium text-gray-300 mb-1">Cidade / Endereço</label>
             <input type="text" id="inpClienteEndereco" placeholder="Goioerê - PR" value="Goioerê - PR" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
         </div>
@@ -196,24 +180,24 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div class="sm:col-span-2">
-            <label class="block text-xs font-medium text-gray-300 mb-1">Modelo / Veículo <span class="text-amber-500">*</span></label>
-            <input type="text" id="inpVeiculoModelo" placeholder="Ex: Toyota Corolla XEi 2.0" value="Toyota Corolla XEi 2.0" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpVeiculoModelo" class="block text-xs font-medium text-gray-300 mb-1">Modelo / Veículo <span class="text-amber-500">*</span></label>
+            <input type="text" id="inpVeiculoModelo" placeholder="Ex: Toyota Corolla XEi 2.0" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Placa</label>
-            <input type="text" id="inpVeiculoPlaca" placeholder="ABC-1D23" value="BCK-4E89" oninput="atualizarPreview()" class="w-full uppercase bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpVeiculoPlaca" class="block text-xs font-medium text-gray-300 mb-1">Placa</label>
+            <input type="text" id="inpVeiculoPlaca" placeholder="ABC-1D23" oninput="atualizarPreview()" class="w-full uppercase bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Ano / Modelo</label>
-            <input type="text" id="inpVeiculoAno" placeholder="2022/2023" value="2022/2023" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpVeiculoAno" class="block text-xs font-medium text-gray-300 mb-1">Ano / Modelo</label>
+            <input type="text" id="inpVeiculoAno" placeholder="2022/2023" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Cor do Veículo</label>
-            <input type="text" id="inpVeiculoCor" placeholder="Prata Supernova" value="Prata Supernova" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpVeiculoCor" class="block text-xs font-medium text-gray-300 mb-1">Cor do Veículo</label>
+            <input type="text" id="inpVeiculoCor" placeholder="Prata Supernova" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">KM Atual</label>
-            <input type="text" id="inpVeiculoKm" placeholder="38.450 km" value="38.450 km" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpVeiculoKm" class="block text-xs font-medium text-gray-300 mb-1">KM Atual</label>
+            <input type="text" id="inpVeiculoKm" placeholder="38.450 km" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
         </div>
       </div>
@@ -230,7 +214,7 @@
 
         <!-- Inserção rápida de serviços frequentes -->
         <div>
-          <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Atalhos rápidos para serviços comuns:</label>
+          <p class="block text-[11px] font-medium text-gray-400 mb-1.5">Atalhos rápidos para serviços comuns:</p>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="adicionarItemRapido('Martelinho de Ouro - Desamassamento sem pintura (Porta Traseira Esq.)', 1, 350)" class="text-[11px] bg-[#1a1e2b] hover:bg-amber-500/20 hover:text-amber-300 text-gray-300 border border-[#2d3348] rounded-md px-2.5 py-1 transition">+ Martelinho Porta</button>
             <button type="button" onclick="adicionarItemRapido('Martelinho de Ouro - Desamassamento de Capô por granizo', 1, 450)" class="text-[11px] bg-[#1a1e2b] hover:bg-amber-500/20 hover:text-amber-300 text-gray-300 border border-[#2d3348] rounded-md px-2.5 py-1 transition">+ Martelinho Capô</button>
@@ -263,20 +247,27 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Forma de Pagamento</label>
+            <label for="inpPagamento" class="block text-xs font-medium text-gray-300 mb-1">Forma de Pagamento</label>
             <input type="text" id="inpPagamento" value="PIX / Cartão em até 10x sem juros" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Prazo de Execução</label>
+            <label for="inpPrazo" class="block text-xs font-medium text-gray-300 mb-1">Prazo de Execução</label>
             <input type="text" id="inpPrazo" value="2 a 3 dias úteis após aprovação" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1">Desconto Especial (R$)</label>
-            <input type="number" id="inpDesconto" value="0" min="0" step="10" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="inpDesconto" class="block text-xs font-medium text-gray-300 mb-1">Desconto Especial</label>
+            <div class="flex gap-2">
+              <input type="number" id="inpDesconto" value="0" min="0" step="any" inputmode="decimal" onfocus="this.select()" oninput="atualizarPreview()" class="min-w-0 flex-1 bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+              <select id="inpDescontoTipo" aria-label="Tipo de desconto" onchange="atualizarPreview()" class="bg-[#0d0f17] border border-[#292f44] rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition">
+                <option value="valor">R$</option>
+                <option value="percentual">%</option>
+              </select>
+            </div>
           </div>
           <div class="sm:col-span-3">
-            <label class="block text-xs font-medium text-gray-300 mb-1">Observações Técnicas / Laudo de Vistoria</label>
-            <textarea id="inpObservacoes" rows="3" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition">Preservação integral da originalidade da pintura de fábrica. Não há necessidade de substituição de componentes estruturais. Veículo liberado para polimento final após conferência das lâmpadas de reflexão.</textarea>
+            <label for="inpObservacoes" class="block text-xs font-medium text-gray-300 mb-1">Observações Técnicas / Laudo de Vistoria</label>
+            <textarea id="inpObservacoes" rows="3" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" placeholder="Estado da pintura, peças a substituir, ressalvas..."></textarea>
+            <button type="button" onclick="inserirLaudoPadrao()" class="mt-1.5 text-[11px] bg-[#1a1e2b] hover:bg-amber-500/20 hover:text-amber-300 text-gray-300 border border-[#2d3348] rounded-md px-2.5 py-1 transition">+ Inserir laudo padrão</button>
           </div>
         </div>
       </div>
@@ -284,8 +275,13 @@
       <!-- Botão de Ação ao Final do Formulário -->
       <div class="pt-2 pb-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#23283a]">
         <button type="button" onclick="novoOrcamento()" class="px-4 py-2.5 text-xs font-medium text-gray-400 hover:text-white bg-[#151824] hover:bg-[#1f2436] border border-[#282f45] rounded-xl transition">
-          Limpar Rascunho
+          Novo Orçamento
         </button>
+
+        <div class="ml-auto text-right">
+          <span class="block text-[11px] text-gray-400">Total do orçamento</span>
+          <strong id="formTotal" class="text-lg text-amber-400 font-brand">R$ 0,00</strong>
+        </div>
 
         <button type="button" onclick="concluirEVisualizarPDF()" class="px-6 py-3.5 text-sm font-bold text-black bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-xl transition-all shadow-xl shadow-amber-500/25 flex items-center gap-2.5">
           <span>Concluir e Visualizar Orçamento (PDF)</span>
@@ -307,7 +303,7 @@
         <div class="flex items-center gap-3">
           <button type="button" onclick="voltarParaEdicao()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-gray-200 bg-[#1e2333] hover:bg-[#293046] border border-[#2f374e] rounded-xl transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            <span>← Voltar e Editar</span>
+            <span>Voltar e Editar</span>
           </button>
           <span class="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -329,15 +325,15 @@
           </button>
 
           <!-- Botão Imprimir / PDF -->
-          <button type="button" onclick="imprimirOrcamento()" class="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-xl transition shadow-lg shadow-amber-500/25">
+          <button type="button" onclick="imprimirDocumento()" class="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-xl transition shadow-lg shadow-amber-500/25">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
             <span>Imprimir</span>
           </button>
 
-          <!-- Botão Gerar Comprovante / Nota -->
+          <!-- Botão Gerar Comprovante -->
           <button type="button" onclick="abrirComprovante()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 active:scale-95 rounded-xl transition shadow-lg shadow-purple-950/40 border border-purple-400/30">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span>Comprovante / Nota</span>
+            <span>Comprovante</span>
           </button>
         </div>
       </div>
@@ -345,9 +341,9 @@
       <!-- FOLHA A4 DO ORÇAMENTO (DOCUMENTO DE IMPRESSÃO) -->
       <div id="printArea" class="w-full max-w-[210mm] mx-auto bg-white text-gray-800 rounded-xl shadow-2xl overflow-hidden border border-gray-200 font-sans text-xs">
         
-        <!-- CABEÇALHO DO ORÇAMENTO (A4) - Utiliza cabecalho.png como background-image -->
+        <!-- CABEÇALHO DO ORÇAMENTO (A4) -->
         <div class="relative w-full overflow-hidden bg-cover bg-center bg-no-repeat"
-             style="background-image: url('./imagem/cabecalho.png'); aspect-ratio: 2000 / 476; min-height: 130px;">
+             data-imagem="cabecalho" style="aspect-ratio: 2000 / 476;">
           <!-- Fallback acessível -->
           <div class="sr-only">
             <h2>Prezzoto Martelinho de Ouro</h2>
@@ -365,7 +361,7 @@
             <span class="text-gray-600">|</span>
             <div>
               <span class="text-gray-400">Emissão:</span>
-              <span id="prevDataDoc" class="text-gray-200 font-medium ml-1">22/09/2026</span>
+              <span id="prevDataDoc" class="text-gray-200 font-medium ml-1"></span>
             </div>
             <span class="text-gray-600">|</span>
             <div>
@@ -374,28 +370,28 @@
             </div>
           </div>
           <div class="text-[11px] text-gray-400 flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" class="w-3.5 h-3.5 text-amber-500" fill="#f59e0b" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
             <span>Goioerê - PR</span>
           </div>
         </div>
 
-        <div class="p-6 sm:p-7 space-y-5">
+        <div class="folha-corpo p-6 sm:p-7 space-y-5">
           
           <!-- GRID DE INFORMAÇÕES: CLIENTE E VEÍCULO -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bloco-inteiro folha-grade-2 grid grid-cols-1 md:grid-cols-2 gap-4">
             
             <!-- Box: Dados do Cliente -->
             <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70">
               <div class="flex items-center justify-between mb-2.5 border-b border-gray-200 pb-1.5">
                 <span class="text-[11px] font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" class="w-3.5 h-3.5 text-amber-600" fill="#d97706" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
                   Dados do Cliente
                 </span>
               </div>
               <div class="space-y-1 text-xs text-gray-700">
-                <p><strong class="text-gray-900 font-semibold">Cliente:</strong> <span id="prevClienteNome">João Pereira da Silva</span></p>
-                <p><strong class="text-gray-900 font-semibold">Telefone/WhatsApp:</strong> <span id="prevClienteTelefone">(44) 99876-5432</span></p>
-                <p><strong class="text-gray-900 font-semibold">CPF/CNPJ:</strong> <span id="prevClienteDoc">123.456.789-00</span></p>
+                <p><strong class="text-gray-900 font-semibold">Cliente:</strong> <span id="prevClienteNome"></span></p>
+                <p><strong class="text-gray-900 font-semibold">Telefone/WhatsApp:</strong> <span id="prevClienteTelefone"></span></p>
+                <p><strong class="text-gray-900 font-semibold">CPF/CNPJ:</strong> <span id="prevClienteDoc"></span></p>
                 <p><strong class="text-gray-900 font-semibold">Cidade/UF:</strong> <span id="prevClienteEndereco">Goioerê - PR</span></p>
               </div>
             </div>
@@ -404,18 +400,18 @@
             <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70">
               <div class="flex items-center justify-between mb-2.5 border-b border-gray-200 pb-1.5">
                 <span class="text-[11px] font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7h-3v7h4.05a2.5 2.5 0 014.9 0H20a1 1 0 001-1V9.414a1 1 0 00-.293-.707l-3.414-3.414A1 1 0 0016.586 5H14v2z"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" class="w-3.5 h-3.5 text-amber-600" fill="#d97706" viewBox="0 0 20 20"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7h-3v7h4.05a2.5 2.5 0 014.9 0H20a1 1 0 001-1V9.414a1 1 0 00-.293-.707l-3.414-3.414A1 1 0 0016.586 5H14v2z"/></svg>
                   Dados do Veículo
                 </span>
-                <span id="prevVeiculoPlacaBadge" class="bg-gray-900 text-amber-400 font-mono text-[10px] font-bold px-2 py-0.5 rounded border border-gray-700">BCK-4E89</span>
+                <span id="prevVeiculoPlacaBadge" class="bg-gray-900 text-amber-400 font-mono text-[10px] font-bold px-2 py-0.5 rounded border border-gray-700"></span>
               </div>
               <div class="space-y-1 text-xs text-gray-700">
-                <p><strong class="text-gray-900 font-semibold">Modelo:</strong> <span id="prevVeiculoModelo">Toyota Corolla XEi 2.0</span></p>
+                <p><strong class="text-gray-900 font-semibold">Modelo:</strong> <span id="prevVeiculoModelo"></span></p>
                 <div class="grid grid-cols-2 gap-2">
-                  <p><strong class="text-gray-900 font-semibold">Ano/Mod:</strong> <span id="prevVeiculoAno">2022/2023</span></p>
-                  <p><strong class="text-gray-900 font-semibold">Cor:</strong> <span id="prevVeiculoCor">Prata Supernova</span></p>
+                  <p><strong class="text-gray-900 font-semibold">Ano/Mod:</strong> <span id="prevVeiculoAno"></span></p>
+                  <p><strong class="text-gray-900 font-semibold">Cor:</strong> <span id="prevVeiculoCor"></span></p>
                 </div>
-                <p><strong class="text-gray-900 font-semibold">KM Atual:</strong> <span id="prevVeiculoKm">38.450 km</span></p>
+                <p><strong class="text-gray-900 font-semibold">KM Atual:</strong> <span id="prevVeiculoKm"></span></p>
               </div>
             </div>
 
@@ -449,10 +445,10 @@
           </div>
 
           <!-- RESUMO FINANCEIRO E CONDIÇÕES -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-2">
+          <div class="bloco-inteiro folha-grade-12 grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-2">
             
             <!-- Condições Comerciais -->
-            <div class="md:col-span-7 space-y-2.5 text-xs text-gray-700 bg-gray-50/80 p-3.5 rounded-lg border border-gray-200">
+            <div class="folha-col-7 md:col-span-7 space-y-2.5 text-xs text-gray-700 bg-gray-50/80 p-3.5 rounded-lg border border-gray-200">
               <div class="flex items-start gap-2">
                 <span class="font-bold text-gray-900 min-w-[130px]">Forma de Pagamento:</span>
                 <span id="prevCondPagamento">PIX / Cartão em até 10x sem juros</span>
@@ -468,13 +464,13 @@
             </div>
 
             <!-- Quadro de Valores / Total -->
-            <div class="md:col-span-5 border border-gray-200 rounded-lg p-3.5 bg-gray-50/80 space-y-2">
+            <div class="folha-col-5 md:col-span-5 border border-gray-200 rounded-lg p-3.5 bg-gray-50/80 space-y-2">
               <div class="flex justify-between text-xs text-gray-600">
                 <span>Subtotal Serviços:</span>
                 <span id="prevSubtotal" class="font-semibold text-gray-900">R$ 0,00</span>
               </div>
               <div id="prevLinhaDesconto" class="flex justify-between text-xs text-emerald-600 font-medium">
-                <span>Desconto Aplicado:</span>
+                <span>Desconto Aplicado<span id="prevDescontoPercentual"></span>:</span>
                 <span id="prevDesconto">- R$ 0,00</span>
               </div>
               <div class="border-t border-gray-300 pt-2 flex justify-between items-center">
@@ -486,17 +482,16 @@
           </div>
 
           <!-- OBSERVAÇÕES TÉCNICAS E LAUDO -->
-          <div class="border border-gray-200 rounded-lg p-3 bg-white text-[11px] text-gray-600 space-y-1">
+          <div class="bloco-inteiro border border-gray-200 rounded-lg p-3 bg-white text-[11px] text-gray-600 space-y-1">
             <strong class="text-gray-900 font-semibold block uppercase tracking-wider text-[10px]">Observações Técnicas / Laudo de Vistoria:</strong>
-            <p id="prevObservacoes" class="leading-relaxed">
-              Preservação integral da originalidade da pintura de fábrica. Não há necessidade de substituição de componentes estruturais. Veículo liberado para polimento final após conferência das lâmpadas de reflexão.
-            </p>
+            <p id="prevObservacoes" class="leading-relaxed whitespace-pre-line"></p>
           </div>
 
+          <div class="bloco-inteiro space-y-5">
           <!-- ASSINATURAS (A4 PRINT) -->
           <div class="pt-6 grid grid-cols-2 gap-8 text-center text-xs">
             <div class="border-t border-gray-400 pt-2">
-              <p class="font-bold text-gray-900" id="prevAssinaturaCliente">João Pereira da Silva</p>
+              <p class="font-bold text-gray-900" id="prevAssinaturaCliente"></p>
               <p class="text-[10px] text-gray-500">Assinatura do Cliente / Autorização</p>
             </div>
             <div class="border-t border-gray-400 pt-2">
@@ -508,10 +503,10 @@
           <!-- RODAPÉ DA PÁGINA IMPRESSA -->
           <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between text-[9px] text-gray-400">
             <div class="flex items-center gap-2">
-              <img src="./imagem/logo.png" alt="Logo" class="h-4 object-contain opacity-70" />
               <span>Prezzoto Martelinho de Ouro & Funilaria • CNPJ: 58.583.308/0001-97</span>
             </div>
             <div>Avenida Santos Dumont, 100 - Goioerê / PR</div>
+          </div>
           </div>
 
         </div>
@@ -527,12 +522,12 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
           <span class="btn-text">Partilhar PDF</span>
         </button>
-        <button type="button" onclick="imprimirOrcamento()" class="px-6 py-2.5 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl transition shadow-lg shadow-amber-500/20">
+        <button type="button" onclick="imprimirDocumento()" class="px-6 py-2.5 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-xl transition shadow-lg shadow-amber-500/20">
           Imprimir
         </button>
         <button type="button" onclick="abrirComprovante()" class="px-5 py-2.5 text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 rounded-xl transition shadow-lg shadow-purple-950/40 flex items-center gap-2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          <span>Gerar Comprovante / Nota</span>
+          <span>Gerar Comprovante</span>
         </button>
       </div>
 
@@ -549,7 +544,7 @@
         <div class="flex items-center gap-3">
           <button type="button" onclick="voltarParaOrcamento()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-gray-200 bg-[#1e2333] hover:bg-[#293046] border border-[#2f374e] rounded-xl transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            <span>← Voltar ao Orçamento</span>
+            <span>Voltar ao Orçamento</span>
           </button>
           <span class="text-xs text-purple-400 font-medium flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></span>
@@ -558,12 +553,12 @@
         </div>
 
         <div class="flex items-center flex-wrap gap-2.5">
-          <button type="button" onclick="compartilharPdfComprovante(this)" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 active:scale-95 rounded-xl transition shadow-lg shadow-blue-950/40 border border-blue-400/30">
+          <button type="button" onclick="compartilharPdf(this)" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 active:scale-95 rounded-xl transition shadow-lg shadow-blue-950/40 border border-blue-400/30">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
             <span>Partilhar PDF</span>
           </button>
 
-          <button type="button" onclick="imprimirComprovante()" class="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-xl transition shadow-lg shadow-amber-500/25">
+          <button type="button" onclick="imprimirDocumento()" class="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 rounded-xl transition shadow-lg shadow-amber-500/25">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
             <span>Imprimir Comprovante</span>
           </button>
@@ -574,9 +569,9 @@
       <div id="printAreaComprovante" class="w-full max-w-[210mm] mx-auto bg-white text-gray-800 rounded-xl shadow-2xl overflow-hidden border border-gray-200 font-sans text-xs">
         
         <!-- Cabeçalho Estilo Nota / Comprovante -->
-        <div class="bg-gray-900 text-white p-6 flex flex-wrap items-center justify-between gap-4 border-b-4 border-amber-500">
+        <div class="bg-gray-900 text-white folha-topo p-6 flex flex-wrap items-center justify-between gap-4 border-b-4 border-amber-500">
           <div class="flex items-center gap-4">
-            <img src="./imagem/logo.png" alt="Prezzoto Martelinho de Ouro" class="h-14 object-contain" />
+            <img data-imagem="logo" alt="Prezzoto Martelinho de Ouro" width="154" height="32" class="shrink-0 max-w-none" />
             <div>
               <h2 class="text-base font-extrabold tracking-wide font-brand text-white">PREZZOTO MARTELINHO DE OURO</h2>
               <p class="text-[11px] text-gray-300">Celso Prezzoto Filho • Funilaria & Estética Automotiva</p>
@@ -584,7 +579,7 @@
             </div>
           </div>
 
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <span class="inline-block px-3 py-1 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold uppercase tracking-widest mb-1">
               Comprovante de Serviço
             </span>
@@ -593,7 +588,7 @@
           </div>
         </div>
 
-        <div class="p-6 sm:p-7 space-y-5">
+        <div class="folha-corpo p-6 sm:p-7 space-y-5">
 
           <!-- Declaração de Recebimento -->
           <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-4 text-gray-800 leading-relaxed">
@@ -609,7 +604,7 @@
           </div>
 
           <!-- Dados do Cliente e Veículo -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bloco-inteiro folha-grade-2 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70">
               <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5">Tomador do Serviço (Cliente)</span>
               <p class="font-bold text-gray-900" id="compClienteNome"></p>
@@ -645,13 +640,13 @@
 
           <!-- Totais do Comprovante -->
           <div class="flex justify-end">
-            <div class="w-full sm:w-72 border border-gray-200 rounded-lg p-3.5 bg-gray-50 space-y-1.5">
+            <div class="bloco-inteiro folha-totais w-full sm:w-72 border border-gray-200 rounded-lg p-3.5 bg-gray-50 space-y-1.5">
               <div class="flex justify-between text-xs text-gray-600">
                 <span>Subtotal:</span>
                 <span id="compSubtotal" class="font-semibold text-gray-900">R$ 0,00</span>
               </div>
               <div id="compLinhaDesconto" class="flex justify-between text-xs text-emerald-600 font-medium">
-                <span>Desconto:</span>
+                <span>Desconto<span id="compDescontoPercentual"></span>:</span>
                 <span id="compDesconto">- R$ 0,00</span>
               </div>
               <div class="border-t border-gray-300 pt-2 flex justify-between items-center">
@@ -661,6 +656,7 @@
             </div>
           </div>
 
+          <div class="bloco-inteiro space-y-5">
           <!-- Assinatura da Oficina -->
           <div class="pt-8 grid grid-cols-2 gap-8 text-center text-xs">
             <div class="border-t border-gray-400 pt-2">
@@ -675,8 +671,9 @@
 
           <!-- Rodapé -->
           <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between text-[9px] text-gray-400">
-            <span>Documento auxiliar de recibo e comprovação de serviços prestados.</span>
+            <span>Documento auxiliar de recibo e comprovação de serviços prestados. Não substitui a nota fiscal.</span>
             <span>Goioerê - PR</span>
+          </div>
           </div>
 
         </div>
@@ -689,7 +686,7 @@
   <!-- ======================================================== -->
   <!-- MODAL DE COMPARTILHAMENTO / WHATSAPP                     -->
   <!-- ======================================================== -->
-  <div id="modalPartilha" class="no-print fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 transition-all">
+  <div id="modalPartilha" role="dialog" aria-modal="true" aria-label="Partilhar orçamento" class="no-print fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 transition-all">
     <div class="bg-[#141722] border border-[#2d3348] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in duration-200">
       <div class="flex items-center justify-between border-b border-[#24293a] pb-3.5">
         <div class="flex items-center gap-3">
@@ -701,14 +698,14 @@
             <p class="text-xs text-gray-400">Envie a proposta diretamente ao cliente</p>
           </div>
         </div>
-        <button type="button" onclick="fecharModalPartilha()" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition">
+        <button type="button" aria-label="Fechar" onclick="fecharModal('modalPartilha')" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
       <!-- Preview do Texto que será enviado -->
       <div>
-        <label class="block text-xs font-medium text-gray-300 mb-1.5">Mensagem Formatada (WhatsApp):</label>
+        <label for="txtMensagemWhatsapp" class="block text-xs font-medium text-gray-300 mb-1.5">Mensagem Formatada (WhatsApp):</label>
         <textarea id="txtMensagemWhatsapp" rows="8" readonly class="w-full bg-[#0d0f17] border border-[#272d40] rounded-xl p-3 text-xs font-mono text-gray-300 focus:outline-none focus:border-emerald-500 selection:bg-emerald-500/30"></textarea>
       </div>
 
@@ -734,9 +731,28 @@
   </div>
 
   <!-- ======================================================== -->
+  <!-- MODAL DE HISTÓRICO DE ORÇAMENTOS                         -->
+  <!-- ======================================================== -->
+  <div id="modalHistorico" role="dialog" aria-modal="true" aria-label="Histórico de orçamentos" class="no-print fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 transition-all">
+    <div class="bg-[#141722] border border-[#2d3348] rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl gap-4">
+      <div class="flex items-center justify-between border-b border-[#24293a] pb-3.5">
+        <div>
+          <h3 class="text-sm font-bold text-white font-brand">Histórico de Orçamentos</h3>
+          <p class="text-xs text-gray-400">Salvos somente neste navegador</p>
+        </div>
+        <button type="button" onclick="fecharModal('modalHistorico')" aria-label="Fechar" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <input type="search" id="inpBuscaHistorico" aria-label="Buscar no histórico" placeholder="Buscar por número, cliente, veículo ou placa" oninput="renderizarHistorico()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+      <div id="listaHistorico" class="space-y-2 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
   <!-- MODAL DE PDF BAIXADO (QUANDO NÃO SUPORTA NATIVE SHARE)   -->
   <!-- ======================================================== -->
-  <div id="modalPdfDownload" class="no-print fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 transition-all">
+  <div id="modalPdfDownload" role="dialog" aria-modal="true" aria-label="PDF gerado" class="no-print fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 transition-all">
     <div class="bg-[#141722] border border-[#2d3348] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in duration-200 text-center">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -750,10 +766,10 @@
         Você pode anexar esse arquivo diretamente na conversa do WhatsApp ou enviá-lo por e-mail para o cliente.
       </p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-2">
-        <button type="button" onclick="fecharModalPdfDownload()" class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-gray-300 bg-[#1e2333] hover:bg-[#282f45] border border-[#2f374e] rounded-xl transition">
+        <button type="button" onclick="fecharModal('modalPdfDownload')" class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-gray-300 bg-[#1e2333] hover:bg-[#282f45] border border-[#2f374e] rounded-xl transition">
           Fechar
         </button>
-        <button type="button" onclick="abrirWhatsAppComAviso()" class="w-full sm:w-auto px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50">
+        <button type="button" id="btnWhatsappPosPdf" onclick="abrirWhatsAppComAviso()" class="w-full sm:w-auto px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50">
           <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
           <span>Abrir WhatsApp do Cliente</span>
         </button>
@@ -762,6 +778,7 @@
   </div>
 
   <!-- Lógica JavaScript Modular -->
+  <script src="./imagens.js"></script>
   <script src="./script.js"></script>
 </body>
 </html>

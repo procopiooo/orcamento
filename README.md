@@ -40,7 +40,7 @@ Este gerador foi concebido como uma aplicação web moderna, reativa e **100% cl
 - **Modo Visualização A4 (PDF):** A folha de impressão e exportação só entra em cena após o clique em **"Concluir e Visualizar Orçamento (PDF)"**, permitindo focar 100% na digitação antes de revisar o documento final.
 
 ### 2. 🖩 Motor de Cálculo Reativo e Livre de Erros
-- Cálculo instantâneo de **Subtotal**, **Descontos** (em Reais `R$` ou Porcentagem `%`), **Total Geral** e divisão de parcelas sem recarregar a página.
+- Cálculo instantâneo de **Subtotal**, **Descontos** (em Reais `R$` ou Porcentagem `%`), e **Total Geral** sem recarregar a página.
 - Adição e remoção dinâmica de serviços/peças, permitindo inclusive orçamentos zerados ou personalizados sob demanda.
 
 ### 3. 🖨️ Impressão e PDF A4 Pixel-Perfect
@@ -59,26 +59,32 @@ Este gerador foi concebido como uma aplicação web moderna, reativa e **100% cl
 - Modal de envio rápido gerando automaticamente uma mensagem estruturada e polida com emojis, discriminação de serviços, valores e forma de pagamento.
 - Gera link direto `https://wa.me/` pronto para disparo no WhatsApp Web ou aplicativo mobile.
 
-### 6. 💾 Persistência Local (LocalStorage)
-- Se a página for recarregada ou fechada por engano, os dados preenchidos são restaurados automaticamente pelo navegador.
+### 6. 💾 Rascunho, Numeração e Histórico (LocalStorage)
+- Se a página for recarregada ou fechada por engano, os dados preenchidos são restaurados automaticamente.
+- Cada orçamento concluído entra no **Histórico**, com busca por número, cliente, veículo ou placa, e pode ser aberto, duplicado ou excluído.
+- O botão **Novo** limpa o formulário e avança o número a partir do último orçamento concluído.
+- ⚠️ Os dados ficam somente no navegador do aparelho: não há cópia de segurança nem sincronização, e limpar os dados do navegador apaga o histórico. Evite usar em computadores compartilhados, pois o histórico guarda dados de clientes.
 
-### 7. ⚡ Zero Dependências e Zero Instalação
-- Não requer `npm install`, `node`, `docker` nem back-end. Basta dar um duplo clique em `index.html` em qualquer computador, tablet ou celular.
+### 7. 🧾 Comprovante de Serviço
+- Recibo com declaração de quitação, emitido após confirmar o recebimento do valor. Não substitui a nota fiscal.
+
+### 8. ⚡ Zero Instalação e Funcionamento Offline
+- Não requer `npm install`, `docker` nem back-end. Basta dar um duplo clique em `index.html`, mantendo a pasta completa. Só o envio pelo WhatsApp precisa de internet.
 
 ---
 
 ## 📁 Estrutura do Projeto
 
 ```text
-martelinho-de-ouro/
-├── imagem/
-│   ├── cabecalho.png      # Banner/Cabeçalho oficial em alta resolução
-│   └── logo.png           # Logotipo da oficina
-├── index.html             # Estrutura semântica e folha A4 com Tailwind CSS
-├── style.css              # Tipografia (Montserrat/Inter), tema dark e regras de impressão
-├── script.js              # Lógica de cálculo, reatividade, PDF e WhatsApp
-├── .gitignore             # Arquivos ignorados pelo controle de versão
-└── README.md              # Documentação completa do projeto
+orcamento/
+├── index.html             # Formulário, folha A4 do orçamento e comprovante
+├── style.css              # Tipografia, layout da folha A4 e regras de impressão
+├── script.js              # Cálculo, telas, PDF, WhatsApp e histórico
+├── imagens.js             # Imagens embutidas (gerado, não editar)
+├── imagem/                # Imagens originais e logo-web.png (versão usada no app)
+├── vendor/                # Tailwind compilado, html2pdf.js e fontes
+├── ferramentas/           # Configuração usada pelo `npm run build`
+└── package.json           # Usado apenas em desenvolvimento
 ```
 
 ---
@@ -86,9 +92,10 @@ martelinho-de-ouro/
 ## 🛠️ Tecnologias Utilizadas
 
 - **HTML5 Semântico:** Estruturação acessível e otimizada para navegadores modernos.
-- **Tailwind CSS (via CDN):** Design responsivo com tokens customizados de cor (`brand.gold`, `brand.dark`).
+- **Tailwind CSS:** Design responsivo, compilado em `vendor/tailwind.css`.
+- **html2pdf.js 0.10.1:** Geração do PDF no próprio navegador, incluído em `vendor/`.
 - **Vanilla JavaScript (ES6+):** Código limpo, reativo, com manipulação do DOM e `Intl.NumberFormat` para moeda brasileira (`BRL`).
-- **Google Fonts:** Famílias tipográficas `Montserrat` (identidade forte para marcas automotivas) e `Inter` (clareza e precisão numérica).
+- **Fontes locais:** Famílias tipográficas `Montserrat` (identidade forte para marcas automotivas) e `Inter` (clareza e precisão numérica).
 
 ---
 
@@ -96,7 +103,7 @@ martelinho-de-ouro/
 
 1. **Clone o repositório:**
    ```bash
-   git clone https://github.com/procopiooo/gerador-orcamento-oficina.git
+   git clone https://github.com/procopiooo/orcamento.git
    ```
 2. **Abra o arquivo principal:**
    - Navegue até a pasta do projeto e dê dois cliques no arquivo `index.html`.
@@ -106,6 +113,15 @@ martelinho-de-ouro/
      ```
 
 Pronto! A aplicação roda imediatamente de forma 100% offline.
+
+### Alterando o visual ou as imagens
+
+Ao usar novas classes do Tailwind ou trocar `imagem/logo-web.png` / `imagem/cabecalho.png`, gere os arquivos novamente (requer Node.js):
+
+```bash
+npm install
+npm run build
+```
 
 ---
 

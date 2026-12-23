@@ -5,128 +5,212 @@
  * ==========================================================================
  */
 
-// Estado inicial dos Itens do Orçamento (Inicia vazio conforme solicitado)
+const CHAVE_RASCUNHO = 'prezzoto_orcamento_draft';
+const CHAVE_HISTORICO = 'prezzoto_historico';
+const CHAVE_ULTIMO_NUMERO = 'prezzoto_ultimo_numero';
+const NUMERO_INICIAL = '#0024';
+
+const TEXTO_PADRAO_LAUDO =
+  'Preservação integral da originalidade da pintura de fábrica. Não há necessidade de substituição de componentes estruturais. Veículo liberado para polimento final após conferência das lâmpadas de reflexão.';
+
+// Campos do formulário: chave usada no armazenamento -> id do input e valor de um orçamento novo
+const CAMPOS = {
+  numero: { id: 'inpNumero', padrao: NUMERO_INICIAL },
+  data: { id: 'inpData', padrao: '' },
+  validade: { id: 'inpValidade', padrao: '15' },
+  clienteNome: { id: 'inpClienteNome', padrao: '' },
+  clienteTelefone: { id: 'inpClienteTelefone', padrao: '' },
+  clienteDoc: { id: 'inpClienteDoc', padrao: '' },
+  clienteEndereco: { id: 'inpClienteEndereco', padrao: 'Goioerê - PR' },
+  veiculoModelo: { id: 'inpVeiculoModelo', padrao: '' },
+  veiculoPlaca: { id: 'inpVeiculoPlaca', padrao: '' },
+  veiculoAno: { id: 'inpVeiculoAno', padrao: '' },
+  veiculoCor: { id: 'inpVeiculoCor', padrao: '' },
+  veiculoKm: { id: 'inpVeiculoKm', padrao: '' },
+  pagamento: { id: 'inpPagamento', padrao: 'PIX / Cartão em até 10x sem juros' },
+  prazo: { id: 'inpPrazo', padrao: '2 a 3 dias úteis após aprovação' },
+  desconto: { id: 'inpDesconto', padrao: '0' },
+  descontoTipo: { id: 'inpDescontoTipo', padrao: 'valor' },
+  observacoes: { id: 'inpObservacoes', padrao: '' }
+};
+
+// Dados fictícios que a primeira versão trazia preenchidos (removidos de rascunhos antigos)
+const EXEMPLOS_ANTIGOS = {
+  clienteNome: 'João Pereira da Silva',
+  clienteTelefone: '(44) 99876-5432',
+  clienteDoc: '123.456.789-00',
+  veiculoModelo: 'Toyota Corolla XEi 2.0',
+  veiculoPlaca: 'BCK-4E89',
+  veiculoAno: '2022/2023',
+  veiculoCor: 'Prata Supernova',
+  veiculoKm: '38.450 km',
+  observacoes: TEXTO_PADRAO_LAUDO
+};
+
+let ultimoIdGerado = 0;
 let itensOrcamento = [];
+let orcamentoId = gerarId();
+let telaAtual = 'formulario';
 
-// Inicialização ao carregar a página
 document.addEventListener('DOMContentLoaded', () => {
-  // Configurar data de hoje no input de data se estiver vazio
-  const inpData = document.getElementById('inpData');
-  if (inpData && !inpData.value) {
-    const hoje = new Date().toISOString().split('T')[0];
-    inpData.value = hoje;
-  }
-
-  // Tentar restaurar estado salvo previamente no LocalStorage
-  restaurarDadosSalvos();
-
-  // Renderizar o formulário inicial
+  carregarImagens();
+  restaurarRascunho();
   renderizarItensForm();
   atualizarPreview();
+  mostrarTela('formulario');
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      ['modalPartilha', 'modalPdfDownload', 'modalHistorico'].forEach(fecharModal);
+    }
+  });
 });
 
 /**
- * Conclui o preenchimento e revela a visualização do documento A4 (PDF)
+ * ==========================================================================
+ * UTILITÁRIOS
+ * ==========================================================================
  */
-function concluirEVisualizarPDF() {
-  const cliNome = document.getElementById('inpClienteNome')?.value?.trim();
-  const veicModelo = document.getElementById('inpVeiculoModelo')?.value?.trim();
 
-  // Validação amigável
-  if (!cliNome || !veicModelo) {
-    alert('Por favor, informe ao menos o Nome do Cliente e o Modelo do Veículo para gerar o orçamento.');
-    if (!cliNome) document.getElementById('inpClienteNome')?.focus();
-    else document.getElementById('inpVeiculoModelo')?.focus();
-    return;
-  }
-
-  // Atualiza todos os dados no documento antes de exibir
-  atualizarPreview();
-
-  // Alterna as seções: Oculta Formulário e Exibe o PDF
-  const formSec = document.getElementById('formSection');
-  const prevSec = document.getElementById('previewSection');
-
-  if (formSec) formSec.classList.add('hidden');
-  if (prevSec) {
-    prevSec.classList.remove('hidden');
-    prevSec.classList.add('fade-in');
-  }
-
-  // Ajusta botões do cabeçalho
-  const navBtnConcluir = document.getElementById('navBtnConcluir');
-  const navBtnVoltar = document.getElementById('navBtnVoltar');
-  const navBtnImprimir = document.getElementById('navBtnImprimir');
-  const navBtnPartilhar = document.getElementById('navBtnPartilhar');
-  const navBtnPartilharPdf = document.getElementById('navBtnPartilharPdf');
-
-  if (navBtnConcluir) navBtnConcluir.classList.add('hidden');
-  if (navBtnVoltar) navBtnVoltar.classList.remove('hidden');
-  if (navBtnImprimir) navBtnImprimir.classList.remove('hidden');
-  if (navBtnPartilhar) navBtnPartilhar.classList.remove('hidden');
-  if (navBtnPartilharPdf) navBtnPartilharPdf.classList.remove('hidden');
-
-  // Rola suavemente ao topo para ver o cabeçalho completo
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function el(id) {
+  return document.getElementById(id);
 }
 
-/**
- * Retorna ao formulário de edição mantendo todos os dados intactos
- */
-function voltarParaEdicao() {
-  const formSec = document.getElementById('formSection');
-  const prevSec = document.getElementById('previewSection');
-
-  if (prevSec) prevSec.classList.add('hidden');
-  if (formSec) {
-    formSec.classList.remove('hidden');
-    formSec.classList.add('fade-in');
-  }
-
-  // Ajusta botões do cabeçalho
-  const navBtnConcluir = document.getElementById('navBtnConcluir');
-  const navBtnVoltar = document.getElementById('navBtnVoltar');
-  const navBtnImprimir = document.getElementById('navBtnImprimir');
-  const navBtnPartilhar = document.getElementById('navBtnPartilhar');
-  const navBtnPartilharPdf = document.getElementById('navBtnPartilharPdf');
-
-  if (navBtnConcluir) navBtnConcluir.classList.remove('hidden');
-  if (navBtnVoltar) navBtnVoltar.classList.add('hidden');
-  if (navBtnImprimir) navBtnImprimir.classList.add('hidden');
-  if (navBtnPartilhar) navBtnPartilhar.classList.add('hidden');
-  if (navBtnPartilharPdf) navBtnPartilharPdf.classList.add('hidden');
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function setText(id, valor) {
+  const alvo = el(id);
+  if (alvo) alvo.innerText = valor;
 }
 
-/**
- * Formatação de valores para moeda brasileira (BRL)
- */
+function valorCampo(chave) {
+  return (el(CAMPOS[chave].id)?.value || '').trim();
+}
+
+function gerarId() {
+  ultimoIdGerado = Math.max(Date.now(), ultimoIdGerado + 1);
+  return ultimoIdGerado;
+}
+
+/** Data de hoje no fuso do aparelho (toISOString usaria UTC e viraria o dia às 21h) */
+function dataHojeIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function formatarMoeda(valor) {
-  return Number(valor || 0).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-  });
+  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-/**
- * Converte data ISO (AAAA-MM-DD) para formato brasileiro (DD/MM/AAAA)
- */
 function formatarDataBR(dataIso) {
   if (!dataIso) return '';
   const partes = dataIso.split('-');
-  if (partes.length === 3) {
-    return `${partes[2]}/${partes[1]}/${partes[0]}`;
-  }
-  return dataIso;
+  return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : dataIso;
+}
+
+/** Prevenção de XSS ao renderizar dados do usuário no HTML */
+function escapeHtml(texto) {
+  return String(texto ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+/** Número não negativo; qualquer entrada inválida vira 0 */
+function numeroPositivo(valor) {
+  const n = parseFloat(valor);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function arredondar(valor) {
+  return Math.round((valor + Number.EPSILON) * 100) / 100;
+}
+
+/** As imagens vêm embutidas (imagens.js): em file:// o navegador bloqueia o PDF com imagens externas */
+function carregarImagens() {
+  document.querySelectorAll('[data-imagem]').forEach((alvo) => {
+    const src = window.IMAGENS[alvo.dataset.imagem];
+    if (alvo.tagName === 'IMG') alvo.src = src;
+    else alvo.style.backgroundImage = `url("${src}")`;
+  });
+}
+
+function abrirModal(id) {
+  el(id)?.classList.replace('hidden', 'flex');
+}
+
+function fecharModal(id) {
+  el(id)?.classList.replace('flex', 'hidden');
 }
 
 /**
- * Renderiza dinamicamente as linhas de itens no formulário de edição
+ * ==========================================================================
+ * NAVEGAÇÃO ENTRE TELAS (formulario -> orcamento -> comprovante)
+ * ==========================================================================
  */
+
+function mostrarTela(tela) {
+  telaAtual = tela;
+  document.body.dataset.tela = tela; // usado pelas regras de impressão
+
+  const secoes = { formulario: 'formSection', orcamento: 'previewSection', comprovante: 'comprovanteSection' };
+  Object.entries(secoes).forEach(([nome, id]) => {
+    el(id).classList.toggle('hidden', nome !== tela);
+    el(id).classList.toggle('fade-in', nome === tela);
+  });
+
+  const emDocumento = tela !== 'formulario';
+  el('navBtnConcluir').classList.toggle('hidden', emDocumento);
+  el('navBtnVoltar').classList.toggle('hidden', !emDocumento);
+  el('navBtnImprimir').classList.toggle('hidden', !emDocumento);
+  el('navBtnPartilharPdf').classList.toggle('hidden', !emDocumento);
+  el('navBtnPartilhar').classList.toggle('hidden', tela !== 'orcamento');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function concluirEVisualizarPDF() {
+  if (!valorCampo('clienteNome') || !valorCampo('veiculoModelo')) {
+    alert('Por favor, informe ao menos o Nome do Cliente e o Modelo do Veículo para gerar o orçamento.');
+    el(valorCampo('clienteNome') ? 'inpVeiculoModelo' : 'inpClienteNome').focus();
+    return;
+  }
+
+  const repetido = lerHistorico().find((o) => o.id !== orcamentoId && o.numero === valorCampo('numero'));
+  if (repetido && !confirm(`O número ${repetido.numero} já foi usado no orçamento de ${repetido.clienteNome}. Deseja usar o mesmo número assim mesmo?`)) {
+    el('inpNumero').focus();
+    return;
+  }
+
+  atualizarPreview();
+  salvarNoHistorico();
+  mostrarTela('orcamento');
+}
+
+function voltarParaEdicao() {
+  mostrarTela('formulario');
+}
+
+function voltarParaOrcamento() {
+  mostrarTela('orcamento');
+}
+
+function imprimirDocumento() {
+  window.print();
+}
+
+/**
+ * ==========================================================================
+ * ITENS DO ORÇAMENTO
+ * ==========================================================================
+ */
+
+function subtotalItem(item) {
+  return arredondar(item.quantidade * item.valorUnitario);
+}
+
 function renderizarItensForm() {
-  const container = document.getElementById('listaItensForm');
-  if (!container) return;
+  const container = el('listaItensForm');
   container.innerHTML = '';
 
   if (itensOrcamento.length === 0) {
@@ -139,6 +223,8 @@ function renderizarItensForm() {
     return;
   }
 
+  const classeInput = 'w-full bg-[#151926] border border-[#2b324a] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500';
+
   itensOrcamento.forEach((item, index) => {
     const row = document.createElement('div');
     row.className = 'bg-[#0e111a] border border-[#23293c] rounded-lg p-3 space-y-2.5';
@@ -150,20 +236,20 @@ function renderizarItensForm() {
         </button>
       </div>
       <div>
-        <input type="text" value="${escapeHtml(item.descricao)}" oninput="atualizarItemTexto(${item.id}, 'descricao', this.value)" placeholder="Descrição do serviço ou peça" class="w-full bg-[#151926] border border-[#2b324a] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+        <input type="text" id="itemDescricao${item.id}" aria-label="Descrição do item ${index + 1}" value="${escapeHtml(item.descricao)}" oninput="atualizarItemTexto(${item.id}, this.value)" placeholder="Descrição do serviço ou peça" class="${classeInput}" />
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 items-center">
         <div>
-          <label class="block text-[10px] text-gray-400 mb-0.5">Qtd</label>
-          <input type="number" min="1" step="1" value="${item.quantidade}" oninput="atualizarItemNumero(${item.id}, 'quantidade', this.value)" class="w-full bg-[#151926] border border-[#2b324a] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+          <label for="itemQtd${item.id}" class="block text-[10px] text-gray-400 mb-0.5">Qtd</label>
+          <input type="number" id="itemQtd${item.id}" min="0" step="any" inputmode="decimal" value="${item.quantidade}" onfocus="this.select()" oninput="atualizarItemNumero(${item.id}, 'quantidade', this.value)" class="${classeInput}" />
         </div>
         <div>
-          <label class="block text-[10px] text-gray-400 mb-0.5">Valor Unitário (R$)</label>
-          <input type="number" min="0" step="10" value="${item.valorUnitario}" oninput="atualizarItemNumero(${item.id}, 'valorUnitario', this.value)" class="w-full bg-[#151926] border border-[#2b324a] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+          <label for="itemValor${item.id}" class="block text-[10px] text-gray-400 mb-0.5">Valor Unitário (R$)</label>
+          <input type="number" id="itemValor${item.id}" min="0" step="any" inputmode="decimal" value="${item.valorUnitario}" onfocus="this.select()" oninput="atualizarItemNumero(${item.id}, 'valorUnitario', this.value)" class="${classeInput}" />
         </div>
         <div class="col-span-2 sm:col-span-1 text-right">
           <span class="block text-[10px] text-gray-400 mb-0.5">Subtotal</span>
-          <span class="text-xs font-semibold text-amber-400">${formatarMoeda(item.quantidade * item.valorUnitario)}</span>
+          <span id="itemSubtotal${item.id}" class="text-xs font-semibold text-amber-400">${formatarMoeda(subtotalItem(item))}</span>
         </div>
       </div>
     `;
@@ -171,652 +257,502 @@ function renderizarItensForm() {
   });
 }
 
-/**
- * Atualiza campos de texto dos itens
- */
-function atualizarItemTexto(id, campo, valor) {
-  const item = itensOrcamento.find(i => i.id === id);
-  if (item) {
-    item[campo] = valor;
-    atualizarPreview();
-    salvarNoLocalStorage();
-  }
+function atualizarItemTexto(id, valor) {
+  const item = itensOrcamento.find((i) => i.id === id);
+  if (!item) return;
+  item.descricao = valor;
+  atualizarPreview();
 }
 
-/**
- * Atualiza campos numéricos dos itens
- */
+/** Atualiza só o subtotal da linha: redesenhar a lista tiraria o foco do campo a cada tecla */
 function atualizarItemNumero(id, campo, valor) {
-  const item = itensOrcamento.find(i => i.id === id);
-  if (item) {
-    item[campo] = parseFloat(valor) || 0;
-    renderizarItensForm();
-    atualizarPreview();
-    salvarNoLocalStorage();
-  }
-}
-
-/**
- * Adiciona uma nova linha de item vazia
- */
-function adicionarNovoItem() {
-  const novoId = Date.now();
-  itensOrcamento.push({
-    id: novoId,
-    descricao: '',
-    quantidade: 1,
-    valorUnitario: 0
-  });
-  renderizarItensForm();
+  const item = itensOrcamento.find((i) => i.id === id);
+  if (!item) return;
+  item[campo] = numeroPositivo(valor);
+  setText(`itemSubtotal${id}`, formatarMoeda(subtotalItem(item)));
   atualizarPreview();
-  salvarNoLocalStorage();
 }
 
-/**
- * Atalho para inserção de serviços frequentes com 1 clique
- */
 function adicionarItemRapido(descricao, quantidade, valorUnitario) {
-  const novoId = Date.now();
-  itensOrcamento.push({
-    id: novoId,
-    descricao,
-    quantidade,
-    valorUnitario
-  });
+  const id = gerarId();
+  itensOrcamento.push({ id, descricao, quantidade, valorUnitario });
   renderizarItensForm();
   atualizarPreview();
-  salvarNoLocalStorage();
+  return id;
 }
 
-/**
- * Remove um item do orçamento (permite remover até ficar nenhum)
- */
+function adicionarNovoItem() {
+  const id = adicionarItemRapido('', 1, 0);
+  el(`itemDescricao${id}`).focus();
+}
+
 function removerItem(id) {
-  itensOrcamento = itensOrcamento.filter(i => i.id !== id);
+  itensOrcamento = itensOrcamento.filter((i) => i.id !== id);
   renderizarItensForm();
   atualizarPreview();
-  salvarNoLocalStorage();
+}
+
+/** Garante itens válidos ao ler do armazenamento local */
+function normalizarItens(itens) {
+  if (!Array.isArray(itens)) return [];
+  return itens.map((i) => ({
+    id: gerarId(),
+    descricao: String(i.descricao ?? ''),
+    quantidade: numeroPositivo(i.quantidade),
+    valorUnitario: numeroPositivo(i.valorUnitario)
+  }));
 }
 
 /**
- * Atualiza em tempo real todo o espelho da folha A4 e recalcula valores
+ * ==========================================================================
+ * CÁLCULO E DOCUMENTOS
+ * ==========================================================================
  */
-function atualizarPreview() {
-  // Metadados
-  const numDoc = document.getElementById('inpNumero')?.value || '#0001';
-  const dataIso = document.getElementById('inpData')?.value;
-  const diasValidade = document.getElementById('inpValidade')?.value;
-  const validadeTexto = diasValidade ? `${diasValidade} dias` : '15 dias';
 
-  const prevNum = document.getElementById('prevNumeroDoc');
-  const prevData = document.getElementById('prevDataDoc');
-  const prevVal = document.getElementById('prevValidadeDoc');
+/** Única fonte dos totais, usada pelo orçamento, comprovante, WhatsApp e histórico */
+function calcularTotais() {
+  const subtotal = arredondar(itensOrcamento.reduce((soma, item) => soma + subtotalItem(item), 0));
+  const informado = numeroPositivo(valorCampo('desconto'));
+  const percentual = valorCampo('descontoTipo') === 'percentual' ? Math.min(informado, 100) : null;
+  const desconto = Math.min(subtotal, arredondar(percentual === null ? informado : (subtotal * percentual) / 100));
+  return { subtotal, desconto, percentual, total: arredondar(subtotal - desconto) };
+}
 
-  if (prevNum) prevNum.innerText = numDoc;
-  if (prevData) prevData.innerText = formatarDataBR(dataIso);
-  if (prevVal) prevVal.innerText = validadeTexto;
+function rotuloPercentual({ percentual }) {
+  return percentual === null ? '' : ` (${percentual.toLocaleString('pt-BR')}%)`;
+}
 
-  // Cliente
-  const cliNome = document.getElementById('inpClienteNome')?.value || 'Não informado';
-  const cliTel = document.getElementById('inpClienteTelefone')?.value || 'Não informado';
-  const cliDoc = document.getElementById('inpClienteDoc')?.value || 'Não informado';
-  const cliEnd = document.getElementById('inpClienteEndereco')?.value || 'Goioerê - PR';
+/** Preenche subtotal, desconto e total de um documento; prefixo: 'prev' ou 'comp' */
+function preencherTotais(prefixo, idTotal, totais) {
+  setText(`${prefixo}Subtotal`, formatarMoeda(totais.subtotal));
+  setText(`${prefixo}Desconto`, '- ' + formatarMoeda(totais.desconto));
+  setText(`${prefixo}DescontoPercentual`, rotuloPercentual(totais));
+  setText(idTotal, formatarMoeda(totais.total));
+  el(`${prefixo}LinhaDesconto`).style.display = totais.desconto > 0 ? 'flex' : 'none';
+}
 
-  setText('prevClienteNome', cliNome);
-  setText('prevClienteTelefone', cliTel);
-  setText('prevClienteDoc', cliDoc);
-  setText('prevClienteEndereco', cliEnd);
-  setText('prevAssinaturaCliente', cliNome);
-
-  // Veículo
-  const veicModelo = document.getElementById('inpVeiculoModelo')?.value || 'Não informado';
-  const veicPlaca = document.getElementById('inpVeiculoPlaca')?.value || '---';
-  const veicAno = document.getElementById('inpVeiculoAno')?.value || '---';
-  const veicCor = document.getElementById('inpVeiculoCor')?.value || '---';
-  const veicKm = document.getElementById('inpVeiculoKm')?.value || '---';
-
-  setText('prevVeiculoModelo', veicModelo);
-  setText('prevVeiculoPlacaBadge', veicPlaca.toUpperCase());
-  setText('prevVeiculoAno', veicAno);
-  setText('prevVeiculoCor', veicCor);
-  setText('prevVeiculoKm', veicKm);
-
-  // Renderizar itens na tabela A4
-  const tabela = document.getElementById('prevTabelaItens');
-  if (tabela) {
-    tabela.innerHTML = '';
-    let subtotal = 0;
-
-    if (itensOrcamento.length === 0) {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td colspan="5" class="py-5 px-3 text-center text-gray-400 italic text-xs">
-          Nenhum serviço ou peça adicionado ao orçamento.
+function preencherTabela(idTabela, comUnitario) {
+  const tabela = el(idTabela);
+  if (itensOrcamento.length === 0) {
+    tabela.innerHTML = `
+      <tr>
+        <td colspan="${comUnitario ? 5 : 4}" class="py-5 px-3 text-center text-gray-400 italic text-xs">
+          Nenhum serviço ou peça adicionado.
         </td>
-      `;
-      tabela.appendChild(tr);
-    } else {
-      itensOrcamento.forEach((item, index) => {
-        const itemSub = item.quantidade * item.valorUnitario;
-        subtotal += itemSub;
-
-        const tr = document.createElement('tr');
-        tr.className = index % 2 === 0 ? 'bg-white' : 'bg-gray-50/60';
-        tr.innerHTML = `
-          <td class="py-2 px-3 text-center text-gray-500 font-mono text-[11px]">${String(index + 1).padStart(2, '0')}</td>
-          <td class="py-2 px-3 font-medium text-gray-900">${escapeHtml(item.descricao || 'Item de serviço')}</td>
-          <td class="py-2 px-3 text-center text-gray-700">${item.quantidade}</td>
-          <td class="py-2 px-3 text-right text-gray-700">${formatarMoeda(item.valorUnitario)}</td>
-          <td class="py-2 px-3 text-right font-semibold text-gray-900">${formatarMoeda(itemSub)}</td>
-        `;
-        tabela.appendChild(tr);
-      });
-    }
-
-    // Cálculos Financeiros
-    const desconto = parseFloat(document.getElementById('inpDesconto')?.value) || 0;
-    const totalGeral = Math.max(0, subtotal - desconto);
-
-    setText('prevSubtotal', formatarMoeda(subtotal));
-    setText('prevDesconto', '- ' + formatarMoeda(desconto));
-    setText('prevTotalGeral', formatarMoeda(totalGeral));
-
-    const linhaDesconto = document.getElementById('prevLinhaDesconto');
-    if (linhaDesconto) {
-      linhaDesconto.style.display = desconto > 0 ? 'flex' : 'none';
-    }
+      </tr>`;
+    return;
   }
 
-  // Condições & Observações
-  setText('prevCondPagamento', document.getElementById('inpPagamento')?.value || 'A combinar');
-  setText('prevPrazoEntrega', document.getElementById('inpPrazo')?.value || 'A combinar');
-  setText('prevObservacoes', document.getElementById('inpObservacoes')?.value || 'Nenhuma observação informada.');
+  tabela.innerHTML = itensOrcamento
+    .map((item, index) => `
+      <tr class="${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/60'}">
+        <td class="py-2 px-3 text-center text-gray-500 font-mono text-[11px]">${String(index + 1).padStart(2, '0')}</td>
+        <td class="py-2 px-3 font-medium text-gray-900">${escapeHtml(item.descricao || 'Item de serviço')}</td>
+        <td class="py-2 px-3 text-center text-gray-700">${item.quantidade.toLocaleString('pt-BR')}</td>
+        ${comUnitario ? `<td class="py-2 px-3 text-right text-gray-700">${formatarMoeda(item.valorUnitario)}</td>` : ''}
+        <td class="py-2 px-3 text-right font-semibold text-gray-900">${formatarMoeda(subtotalItem(item))}</td>
+      </tr>`)
+    .join('');
+}
 
-  salvarNoLocalStorage();
+/** Atualiza a folha A4 do orçamento e salva o rascunho */
+function atualizarPreview() {
+  setText('prevNumeroDoc', valorCampo('numero') || '---');
+  setText('prevDataDoc', formatarDataBR(valorCampo('data')));
+  setText('prevValidadeDoc', `${valorCampo('validade') || 15} dias`);
+
+  setText('prevClienteNome', valorCampo('clienteNome') || 'Não informado');
+  setText('prevClienteTelefone', valorCampo('clienteTelefone') || 'Não informado');
+  setText('prevClienteDoc', valorCampo('clienteDoc') || 'Não informado');
+  setText('prevClienteEndereco', valorCampo('clienteEndereco') || 'Não informado');
+  setText('prevAssinaturaCliente', valorCampo('clienteNome') || 'Cliente');
+
+  setText('prevVeiculoModelo', valorCampo('veiculoModelo') || 'Não informado');
+  setText('prevVeiculoPlacaBadge', valorCampo('veiculoPlaca').toUpperCase() || '---');
+  setText('prevVeiculoAno', valorCampo('veiculoAno') || '---');
+  setText('prevVeiculoCor', valorCampo('veiculoCor') || '---');
+  setText('prevVeiculoKm', valorCampo('veiculoKm') || '---');
+
+  preencherTabela('prevTabelaItens', true);
+  const totais = calcularTotais();
+  preencherTotais('prev', 'prevTotalGeral', totais);
+  setText('formTotal', formatarMoeda(totais.total));
+
+  setText('prevCondPagamento', valorCampo('pagamento') || 'A combinar');
+  setText('prevPrazoEntrega', valorCampo('prazo') || 'A combinar');
+  setText('prevObservacoes', valorCampo('observacoes') || 'Nenhuma observação informada.');
+
+  salvarRascunho();
+}
+
+function inserirLaudoPadrao() {
+  const campo = el('inpObservacoes');
+  campo.value = campo.value.trim() ? `${campo.value.trim()}\n${TEXTO_PADRAO_LAUDO}` : TEXTO_PADRAO_LAUDO;
+  atualizarPreview();
+}
+
+function abrirComprovante() {
+  const totais = calcularTotais();
+  if (totais.total <= 0) {
+    alert('Adicione ao menos um serviço com valor antes de emitir o comprovante.');
+    return;
+  }
+
+  const cliente = valorCampo('clienteNome');
+  // O comprovante declara quitação, então só é emitido com o pagamento confirmado
+  if (!confirm(`O comprovante declara que o serviço foi quitado.\n\nConfirma o recebimento de ${formatarMoeda(totais.total)} de ${cliente}?`)) return;
+
+  const documento = valorCampo('clienteDoc') || 'Não informado';
+  const modelo = valorCampo('veiculoModelo');
+  const placa = valorCampo('veiculoPlaca').toUpperCase() || '---';
+  const agora = new Date();
+
+  setText('compNumeroDoc', valorCampo('numero') || '---');
+  setText('compDataEmissao', `${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
+  setText('compDeclCliente', cliente);
+  setText('compDeclDoc', documento);
+  setText('compDeclVeiculo', modelo);
+  setText('compDeclPlaca', placa);
+  setText('compDeclValor', formatarMoeda(totais.total));
+
+  setText('compClienteNome', cliente);
+  setText('compClienteDoc', documento);
+  setText('compClienteTel', valorCampo('clienteTelefone') || 'Não informado');
+  setText('compClienteEnd', valorCampo('clienteEndereco') || 'Não informado');
+  setText('compAssinaturaCliente', cliente);
+
+  setText('compVeiculoModelo', modelo);
+  setText('compVeiculoPlaca', placa);
+  setText('compVeiculoAnoCor', `${valorCampo('veiculoAno') || '---'} • ${valorCampo('veiculoCor') || '---'}`);
+  setText('compPagamento', valorCampo('pagamento') || 'A combinar');
+
+  preencherTabela('compTabelaItens', false);
+  preencherTotais('comp', 'compTotalPago', totais);
+
+  mostrarTela('comprovante');
 }
 
 /**
- * Função utilitária para definir texto com segurança
+ * ==========================================================================
+ * GERAÇÃO E PARTILHA DO PDF
+ * ==========================================================================
  */
-function setText(id, valor) {
-  const el = document.getElementById(id);
-  if (el) el.innerText = valor;
-}
 
 /**
- * Dispara a impressão ou salvamento em PDF no navegador
- */
-function imprimirOrcamento() {
-  window.print();
-}
-
-/**
- * Gera e compartilha o arquivo PDF oficial do orçamento.
- * Em dispositivos móveis/compatíveis, abre o compartilhamento nativo direto no WhatsApp/Apps.
- * No desktop, realiza o download automático do arquivo e oferece atalho para o WhatsApp.
+ * Gera o PDF do documento visível. Em celulares abre a partilha nativa;
+ * nos demais casos baixa o arquivo.
  */
 async function compartilharPdf(btnElement) {
-  const element = document.getElementById('printArea');
-  if (!element) {
-    alert('Erro: Área de impressão não encontrada.');
-    return;
-  }
+  const ehComprovante = telaAtual === 'comprovante';
+  const tipo = ehComprovante ? 'Comprovante' : 'Orçamento';
 
-  // Verifica se o html2pdf está carregado
   if (typeof html2pdf === 'undefined') {
-    alert('O gerador de PDF ainda está sendo carregado. Por favor, aguarde alguns instantes ou verifique sua conexão.');
+    alert('O gerador de PDF não foi carregado. Verifique se a pasta "vendor" está junto do index.html.');
     return;
   }
 
-  // Nome padronizado e limpo para o arquivo
-  const numDoc = (document.getElementById('inpNumero')?.value || '#0001').replace(/[^a-zA-Z0-9_-]/g, '');
-  const cliNome = (document.getElementById('inpClienteNome')?.value || 'Cliente')
-    .trim()
-    .replace(/[^a-zA-Z0-9À-ÿ\s_-]/g, '')
-    .replace(/\s+/g, '_');
-  const nomeArquivo = `Orcamento_PREZZOTO_${numDoc}_${cliNome}.pdf`;
+  const numero = valorCampo('numero').replace(/[^a-zA-Z0-9_-]/g, '');
+  const cliente = valorCampo('clienteNome').replace(/[^a-zA-Z0-9À-ÿ\s_-]/g, '').replace(/\s+/g, '_');
+  const nomeArquivo = `${ehComprovante ? 'Comprovante' : 'Orcamento'}_PREZZOTO_${numero}_${cliente}.pdf`;
 
-  // Feedback visual no botão clicado
-  let originalHtml = '';
+  const htmlOriginal = btnElement?.innerHTML;
   if (btnElement) {
-    originalHtml = btnElement.innerHTML;
     btnElement.disabled = true;
-    btnElement.innerHTML = `
-      <svg class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg>
-      <span>Gerando PDF...</span>
-    `;
+    btnElement.innerHTML = '<span>Gerando PDF...</span>';
   }
 
   try {
-    const opt = {
-      margin:       [4, 4, 4, 4],
-      filename:     nomeArquivo,
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-        scrollY: 0
-      },
-      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
+    // A classe modo-pdf fixa o layout de A4 mesmo em telas pequenas
+    const folha = el(ehComprovante ? 'printAreaComprovante' : 'printArea').cloneNode(true);
+    folha.classList.add('modo-pdf');
 
-    // Gera o PDF como Blob
-    const pdfBlob = await html2pdf().set(opt).from(element).outputPdf('blob');
-    const pdfFile = new File([pdfBlob], nomeArquivo, { type: 'application/pdf' });
+    const pdfBlob = await html2pdf()
+      .set({
+        margin: 4,
+        filename: nomeArquivo,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, logging: false, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.bloco-inteiro'] }
+      })
+      .from(folha)
+      .outputPdf('blob');
 
-    // Testa se o navegador suporta Web Share com arquivos (WhatsApp nativo)
-    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-      await navigator.share({
-        files: [pdfFile],
-        title: `Orçamento ${numDoc} - Prezzoto Martelinho de Ouro`,
-        text: `Segue anexo o orçamento em PDF.`
-      });
-    } else {
-      // Fallback para desktop: faz o download automático e orienta o envio
-      const downloadUrl = URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = nomeArquivo;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-
-      // Exibe modal informativo
-      const lblArquivo = document.getElementById('lblNomeArquivoPdf');
-      if (lblArquivo) lblArquivo.innerText = nomeArquivo;
-
-      const modalDownload = document.getElementById('modalPdfDownload');
-      if (modalDownload) {
-        modalDownload.classList.remove('hidden');
-        modalDownload.classList.add('flex');
+    const arquivo = new File([pdfBlob], nomeArquivo, { type: 'application/pdf' });
+    if (navigator.canShare?.({ files: [arquivo] })) {
+      try {
+        await navigator.share({ files: [arquivo], title: `${tipo} ${numero} - Prezzoto Martelinho de Ouro` });
+        return;
+      } catch (erro) {
+        if (erro.name === 'AbortError') return; // usuário cancelou
+        console.warn('Partilha nativa indisponível, baixando o arquivo:', erro);
       }
     }
+    baixarArquivo(pdfBlob, nomeArquivo);
+    setText('lblNomeArquivoPdf', nomeArquivo);
+    el('btnWhatsappPosPdf').classList.toggle('hidden', ehComprovante);
+    abrirModal('modalPdfDownload');
   } catch (erro) {
-    if (erro.name !== 'AbortError') {
-      console.error('Erro ao gerar/compartilhar PDF:', erro);
-      alert('Não foi possível gerar ou compartilhar o PDF: ' + erro.message);
-    }
+    console.error('Erro ao gerar PDF:', erro);
+    alert('Não foi possível gerar o PDF: ' + erro.message);
   } finally {
     if (btnElement) {
       btnElement.disabled = false;
-      btnElement.innerHTML = originalHtml;
+      btnElement.innerHTML = htmlOriginal;
     }
   }
 }
 
-/**
- * Fecha o modal de confirmação de PDF baixado
- */
-function fecharModalPdfDownload() {
-  const modal = document.getElementById('modalPdfDownload');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
+function baixarArquivo(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nome;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 /**
- * Abre o WhatsApp informando que o PDF foi gerado
+ * ==========================================================================
+ * WHATSAPP
+ * ==========================================================================
  */
+
+function montarMensagemWhatsapp() {
+  const totais = calcularTotais();
+  const placa = valorCampo('veiculoPlaca').toUpperCase();
+  const servicos = itensOrcamento.length
+    ? itensOrcamento.map((i) => `• ${i.quantidade.toLocaleString('pt-BR')}x ${i.descricao || 'Item de serviço'} — ${formatarMoeda(subtotalItem(i))}`)
+    : ['• (Nenhum serviço discriminado)'];
+
+  return [
+    '*PREZZOTO MARTELINHO DE OURO & FUNILARIA*',
+    '_Celso Prezzoto Filho • Goioerê/PR_',
+    '',
+    `Olá, *${valorCampo('clienteNome')}*! Segue a proposta detalhada do seu veículo:`,
+    '',
+    `📄 *Orçamento:* ${valorCampo('numero')}`,
+    `🚗 *Veículo:* ${valorCampo('veiculoModelo')}${placa ? ` (Placa: ${placa})` : ''}`,
+    '',
+    '🛠️ *SERVIÇOS INCLUSOS:*',
+    ...servicos,
+    '',
+    ...(totais.desconto > 0 ? [`🏷️ *Desconto${rotuloPercentual(totais)}:* - ${formatarMoeda(totais.desconto)}`] : []),
+    `💰 *VALOR TOTAL:* ${formatarMoeda(totais.total)}`,
+    `💳 *Condição:* ${valorCampo('pagamento') || 'A combinar'}`,
+    `⏳ *Prazo de Execução:* ${valorCampo('prazo') || 'A combinar'}`,
+    '📍 *Endereço:* Av. Santos Dumont, 100 - Goioerê/PR',
+    '',
+    'Qualquer dúvida estamos à inteira disposição para agendarmos o seu atendimento!'
+  ].join('\n');
+}
+
+function partilharOrcamento() {
+  el('txtMensagemWhatsapp').value = montarMensagemWhatsapp();
+  abrirModal('modalPartilha');
+}
+
+async function copiarMensagemWhatsapp() {
+  const textarea = el('txtMensagemWhatsapp');
+  textarea.select();
+  try {
+    await navigator.clipboard.writeText(textarea.value);
+  } catch {
+    document.execCommand('copy');
+  }
+  setText('labelCopiarTexto', 'Copiado com Sucesso!');
+  setTimeout(() => setText('labelCopiarTexto', 'Copiar Texto'), 2000);
+}
+
+function abrirNoWhatsapp() {
+  const telefone = valorCampo('clienteTelefone').replace(/\D/g, '');
+  const mensagem = encodeURIComponent(montarMensagemWhatsapp());
+
+  let url = `https://api.whatsapp.com/send?text=${mensagem}`;
+  if (telefone.length >= 10) {
+    // Só é DDI quando sobra um número completo depois do 55 (55 também é DDD no RS)
+    const temDdi = telefone.startsWith('55') && telefone.length >= 12;
+    url = `https://api.whatsapp.com/send?phone=${temDdi ? '' : '55'}${telefone}&text=${mensagem}`;
+  }
+  window.open(url, '_blank');
+}
+
 function abrirWhatsAppComAviso() {
-  fecharModalPdfDownload();
+  fecharModal('modalPdfDownload');
   abrirNoWhatsapp();
 }
 
 /**
- * Abre modal com mensagem pronta e formatada para envio no WhatsApp
+ * ==========================================================================
+ * RASCUNHO, NUMERAÇÃO E HISTÓRICO (localStorage)
+ * ==========================================================================
  */
-function partilharOrcamento() {
-  const numDoc = document.getElementById('inpNumero')?.value || '#0001';
-  const cliNome = document.getElementById('inpClienteNome')?.value || 'Cliente';
-  const veicModelo = document.getElementById('inpVeiculoModelo')?.value || 'Veículo';
-  const veicPlaca = document.getElementById('inpVeiculoPlaca')?.value || '';
-  const prazo = document.getElementById('inpPrazo')?.value || 'A combinar';
-  const pagamento = document.getElementById('inpPagamento')?.value || 'A combinar';
-  const total = document.getElementById('prevTotalGeral')?.innerText || 'R$ 0,00';
 
-  // Montagem do texto formatado com emojis e destaques
-  let texto = `*PREZZOTO MARTELINHO DE OURO & FUNILARIA*\n`;
-  texto += `_Celso Prezzoto Filho • Goioerê/PR_\n\n`;
-  texto += `Olá, *${cliNome}*! Segue a proposta detalhada do seu veículo:\n\n`;
-  texto += `📄 *Orçamento:* ${numDoc}\n`;
-  texto += `🚗 *Veículo:* ${veicModelo} (Placa: ${veicPlaca.toUpperCase()})\n\n`;
-  texto += `🛠️ *SERVIÇOS INCLUSOS:*\n`;
-
-  if (itensOrcamento.length === 0) {
-    texto += `• (Nenhum serviço discriminado)\n`;
-  } else {
-    itensOrcamento.forEach((item) => {
-      texto += `• ${item.quantidade}x ${item.descricao} — ${formatarMoeda(item.quantidade * item.valorUnitario)}\n`;
-    });
-  }
-
-  texto += `\n💰 *VALOR TOTAL:* ${total}\n`;
-  texto += `💳 *Condição:* ${pagamento}\n`;
-  texto += `⏳ *Prazo de Execução:* ${prazo}\n`;
-  texto += `📍 *Endereço:* Av. Santos Dumont, 100 - Goioerê/PR\n\n`;
-  texto += `Qualquer dúvida estamos à inteira disposição para agendarmos o seu atendimento!`;
-
-  const txtWhatsapp = document.getElementById('txtMensagemWhatsapp');
-  if (txtWhatsapp) txtWhatsapp.value = texto;
-
-  const modal = document.getElementById('modalPartilha');
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  }
-}
-
-/**
- * Fecha o modal de partilha
- */
-function fecharModalPartilha() {
-  const modal = document.getElementById('modalPartilha');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-}
-
-/**
- * Copia o texto formatado para a área de transferência
- */
-function copiarMensagemWhatsapp() {
-  const textarea = document.getElementById('txtMensagemWhatsapp');
-  if (!textarea) return;
-
-  textarea.select();
-  navigator.clipboard.writeText(textarea.value).then(() => {
-    const lbl = document.getElementById('labelCopiarTexto');
-    if (lbl) {
-      lbl.innerText = 'Copiado com Sucesso!';
-      setTimeout(() => {
-        lbl.innerText = 'Copiar Texto';
-      }, 2000);
-    }
+function coletarDados() {
+  const dados = { versao: 2, id: orcamentoId };
+  Object.keys(CAMPOS).forEach((chave) => {
+    dados[chave] = el(CAMPOS[chave].id).value;
   });
+  dados.itens = itensOrcamento.map(({ descricao, quantidade, valorUnitario }) => ({ descricao, quantidade, valorUnitario }));
+  return dados;
 }
 
-/**
- * Abre diretamente o link do WhatsApp para o número informado
- */
-function abrirNoWhatsapp() {
-  const telefone = (document.getElementById('inpClienteTelefone')?.value || '').replace(/\D/g, '');
-  const mensagem = encodeURIComponent(document.getElementById('txtMensagemWhatsapp')?.value || '');
-  
-  let url = `https://api.whatsapp.com/send?text=${mensagem}`;
-  if (telefone.length >= 10) {
-    const ddi = telefone.startsWith('55') ? '' : '55';
-    url = `https://api.whatsapp.com/send?phone=${ddi}${telefone}&text=${mensagem}`;
-  }
-  
-  window.open(url, '_blank');
+/** Preenche o formulário; campos ausentes recebem o valor padrão */
+function aplicarDados(dados) {
+  Object.entries(CAMPOS).forEach(([chave, { id, padrao }]) => {
+    el(id).value = dados[chave] ?? padrao;
+  });
+  if (!el('inpData').value) el('inpData').value = dataHojeIso();
+  orcamentoId = dados.id || gerarId();
+  itensOrcamento = normalizarItens(dados.itens);
+  renderizarItensForm();
+  atualizarPreview();
 }
 
-/**
- * Persistência automática no LocalStorage
- */
-function salvarNoLocalStorage() {
+function salvarRascunho() {
   try {
-    const dados = {
-      numero: document.getElementById('inpNumero')?.value,
-      data: document.getElementById('inpData')?.value,
-      validade: document.getElementById('inpValidade')?.value,
-      clienteNome: document.getElementById('inpClienteNome')?.value,
-      clienteTelefone: document.getElementById('inpClienteTelefone')?.value,
-      clienteDoc: document.getElementById('inpClienteDoc')?.value,
-      clienteEndereco: document.getElementById('inpClienteEndereco')?.value,
-      veiculoModelo: document.getElementById('inpVeiculoModelo')?.value,
-      veiculoPlaca: document.getElementById('inpVeiculoPlaca')?.value,
-      veiculoAno: document.getElementById('inpVeiculoAno')?.value,
-      veiculoCor: document.getElementById('inpVeiculoCor')?.value,
-      veiculoKm: document.getElementById('inpVeiculoKm')?.value,
-      pagamento: document.getElementById('inpPagamento')?.value,
-      prazo: document.getElementById('inpPrazo')?.value,
-      desconto: document.getElementById('inpDesconto')?.value,
-      observacoes: document.getElementById('inpObservacoes')?.value,
-      itens: itensOrcamento
-    };
-    localStorage.setItem('prezzoto_orcamento_draft', JSON.stringify(dados));
+    localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(coletarDados()));
   } catch (e) {
-    console.warn('Não foi possível salvar no LocalStorage:', e);
+    console.warn('Não foi possível salvar o rascunho:', e);
   }
 }
 
-/**
- * Restaura o último rascunho salvo no navegador
- */
-function restaurarDadosSalvos() {
+function restaurarRascunho() {
+  let dados = {};
   try {
-    const salvo = localStorage.getItem('prezzoto_orcamento_draft');
-    if (salvo) {
-      const dados = JSON.parse(salvo);
-      if (dados.numero) document.getElementById('inpNumero').value = dados.numero;
-      if (dados.data) document.getElementById('inpData').value = dados.data;
-      if (dados.validade !== undefined) document.getElementById('inpValidade').value = dados.validade;
-      if (dados.clienteNome) document.getElementById('inpClienteNome').value = dados.clienteNome;
-      if (dados.clienteTelefone) document.getElementById('inpClienteTelefone').value = dados.clienteTelefone;
-      if (dados.clienteDoc) document.getElementById('inpClienteDoc').value = dados.clienteDoc;
-      if (dados.clienteEndereco) document.getElementById('inpClienteEndereco').value = dados.clienteEndereco;
-      if (dados.veiculoModelo) document.getElementById('inpVeiculoModelo').value = dados.veiculoModelo;
-      if (dados.veiculoPlaca) document.getElementById('inpVeiculoPlaca').value = dados.veiculoPlaca;
-      if (dados.veiculoAno) document.getElementById('inpVeiculoAno').value = dados.veiculoAno;
-      if (dados.veiculoCor) document.getElementById('inpVeiculoCor').value = dados.veiculoCor;
-      if (dados.veiculoKm) document.getElementById('inpVeiculoKm').value = dados.veiculoKm;
-      if (dados.pagamento) document.getElementById('inpPagamento').value = dados.pagamento;
-      if (dados.prazo) document.getElementById('inpPrazo').value = dados.prazo;
-      if (dados.desconto !== undefined) document.getElementById('inpDesconto').value = dados.desconto;
-      if (dados.observacoes) document.getElementById('inpObservacoes').value = dados.observacoes;
-      if (Array.isArray(dados.itens)) {
-        itensOrcamento = dados.itens;
-      }
-    }
+    dados = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO)) || {};
   } catch (e) {
     console.warn('Erro ao restaurar rascunho:', e);
   }
+  if (!dados.versao) {
+    Object.entries(EXEMPLOS_ANTIGOS).forEach(([chave, exemplo]) => {
+      if (dados[chave] === exemplo) dados[chave] = '';
+    });
+  }
+  aplicarDados(dados);
 }
 
-/**
- * Reinicia o formulário para um novo orçamento em branco
- */
-function novoOrcamento() {
-  if (confirm('Deseja iniciar um novo orçamento? Os campos atuais serão restaurados.')) {
-    localStorage.removeItem('prezzoto_orcamento_draft');
-    location.reload();
+function lerHistorico() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_HISTORICO));
+    return Array.isArray(lista) ? lista : [];
+  } catch {
+    return [];
   }
 }
 
-/**
- * Prevenção de XSS ao renderizar dados do usuário no HTML
- */
-function escapeHtml(text) {
-  if (!text) return '';
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+function gravarHistorico(lista) {
+  try {
+    localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(lista));
+  } catch (e) {
+    console.error(e);
+    alert('Não foi possível salvar o histórico neste navegador. Guarde o PDF deste orçamento.');
+  }
 }
 
+/** Valor do último grupo de dígitos: "#0024" -> 24 */
+function sequencial(numero) {
+  const m = String(numero || '').match(/(\d+)\D*$/);
+  return m ? parseInt(m[1], 10) : 0;
+}
 
-/**
- * ==========================================================================
- * COMPROVANTE / NOTA DE PRESTAÇÃO DE SERVIÇOS
- * ==========================================================================
- */
+function proximoNumero() {
+  const ultimo = localStorage.getItem(CHAVE_ULTIMO_NUMERO);
+  // Nada concluído ainda: o número atual não foi usado
+  if (!ultimo) return valorCampo('numero') || NUMERO_INICIAL;
+  return ultimo.replace(/(\d+)(\D*)$/, (_, n, resto) => String(parseInt(n, 10) + 1).padStart(n.length, '0') + resto);
+}
 
-function abrirComprovante() {
-  // Atualiza os dados base primeiro
-  atualizarPreview();
+function salvarNoHistorico() {
+  const registro = { ...coletarDados(), total: calcularTotais().total };
+  gravarHistorico([registro, ...lerHistorico().filter((o) => o.id !== registro.id)]);
 
-  const numDoc = document.getElementById('inpNumero')?.value || '#0001';
-  const cliNome = document.getElementById('inpClienteNome')?.value || 'Não informado';
-  const cliDoc = document.getElementById('inpClienteDoc')?.value || 'Não informado';
-  const cliTel = document.getElementById('inpClienteTelefone')?.value || 'Não informado';
-  const cliEnd = document.getElementById('inpClienteEndereco')?.value || 'Goioerê - PR';
-  const veicModelo = document.getElementById('inpVeiculoModelo')?.value || 'Não informado';
-  const veicPlaca = (document.getElementById('inpVeiculoPlaca')?.value || '---').toUpperCase();
-  const veicAno = document.getElementById('inpVeiculoAno')?.value || '---';
-  const veicCor = document.getElementById('inpVeiculoCor')?.value || '---';
-  const pagamento = document.getElementById('inpPagamento')?.value || 'A combinar';
-
-  // Data e hora atual da emissão do comprovante
-  const agora = new Date();
-  const dataHoraFormatada = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-  // Preenche os campos do comprovante
-  setText('compNumeroDoc', numDoc);
-  setText('compDataEmissao', dataHoraFormatada);
-  setText('compDeclCliente', cliNome);
-  setText('compDeclDoc', cliDoc);
-  setText('compDeclVeiculo', veicModelo);
-  setText('compDeclPlaca', veicPlaca);
-
-  setText('compClienteNome', cliNome);
-  setText('compClienteDoc', cliDoc);
-  setText('compClienteTel', cliTel);
-  setText('compClienteEnd', cliEnd);
-  setText('compAssinaturaCliente', cliNome);
-
-  setText('compVeiculoModelo', veicModelo);
-  setText('compVeiculoPlaca', veicPlaca);
-  setText('compVeiculoAnoCor', `${veicAno} • ${veicCor}`);
-  setText('compPagamento', pagamento);
-
-  // Preenche tabela de serviços e calcula totais
-  const tabela = document.getElementById('compTabelaItens');
-  let subtotal = 0;
-  if (tabela) {
-    tabela.innerHTML = '';
-    if (itensOrcamento.length === 0) {
-      tabela.innerHTML = `
-        <tr>
-          <td colspan="4" class="py-4 px-3 text-center text-gray-400 italic text-xs">
-            Nenhum serviço discriminado.
-          </td>
-        </tr>`;
-    } else {
-      itensOrcamento.forEach((item, index) => {
-        const itemSub = item.quantidade * item.valorUnitario;
-        subtotal += itemSub;
-        const tr = document.createElement('tr');
-        tr.className = index % 2 === 0 ? 'bg-white' : 'bg-gray-50/60';
-        tr.innerHTML = `
-          <td class="py-2 px-3 text-center text-gray-500 font-mono text-[11px]">${String(index + 1).padStart(2, '0')}</td>
-          <td class="py-2 px-3 font-medium text-gray-900">${escapeHtml(item.descricao || 'Serviço executado')}</td>
-          <td class="py-2 px-3 text-center text-gray-700">${item.quantidade}</td>
-          <td class="py-2 px-3 text-right font-semibold text-gray-900">${formatarMoeda(itemSub)}</td>
-        `;
-        tabela.appendChild(tr);
-      });
+  const ultimo = localStorage.getItem(CHAVE_ULTIMO_NUMERO);
+  if (sequencial(registro.numero) > sequencial(ultimo)) {
+    try {
+      localStorage.setItem(CHAVE_ULTIMO_NUMERO, registro.numero);
+    } catch (e) {
+      console.warn(e);
     }
   }
+}
 
-  const desconto = parseFloat(document.getElementById('inpDesconto')?.value) || 0;
-  const totalGeral = Math.max(0, subtotal - desconto);
-
-  setText('compSubtotal', formatarMoeda(subtotal));
-  setText('compDesconto', '- ' + formatarMoeda(desconto));
-  setText('compTotalPago', formatarMoeda(totalGeral));
-  setText('compDeclValor', formatarMoeda(totalGeral));
-
-  const linhaDesc = document.getElementById('compLinhaDesconto');
-  if (linhaDesc) linhaDesc.style.display = desconto > 0 ? 'flex' : 'none';
-
-  // Alterna a visualização
-  document.getElementById('previewSection')?.classList.add('hidden');
-  const compSec = document.getElementById('comprovanteSection');
-  if (compSec) {
-    compSec.classList.remove('hidden');
-    compSec.classList.add('fade-in');
+/** Há dados digitados que ainda não foram concluídos (e portanto não estão no histórico)? */
+function temAlteracoesNaoSalvas() {
+  const atual = coletarDados();
+  const salvo = lerHistorico().find((o) => o.id === orcamentoId);
+  if (salvo) {
+    const { total, ...dadosSalvos } = salvo;
+    return JSON.stringify(dadosSalvos) !== JSON.stringify(atual);
   }
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  return Boolean(atual.clienteNome || atual.clienteTelefone || atual.clienteDoc || atual.veiculoModelo || atual.veiculoPlaca || atual.observacoes || atual.itens.length);
 }
 
-function voltarParaOrcamento() {
-  document.getElementById('comprovanteSection')?.classList.add('hidden');
-  const prevSec = document.getElementById('previewSection');
-  if (prevSec) {
-    prevSec.classList.remove('hidden');
-    prevSec.classList.add('fade-in');
-  }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function podeDescartarAtual() {
+  return !temAlteracoesNaoSalvas() || confirm('O orçamento atual tem dados que ainda não foram concluídos e serão perdidos. Deseja continuar?');
 }
 
-function imprimirComprovante() {
-  document.body.classList.add('printing-comprovante');
-  window.print();
-  setTimeout(() => {
-    document.body.classList.remove('printing-comprovante');
-  }, 500);
+function novoOrcamento() {
+  if (!podeDescartarAtual()) return;
+  aplicarDados({ numero: proximoNumero() });
+  mostrarTela('formulario');
 }
 
-async function compartilharPdfComprovante(btnElement) {
-  const element = document.getElementById('printAreaComprovante');
-  if (!element || typeof html2pdf === 'undefined') {
-    alert('Não foi possível gerar o PDF no momento.');
+function abrirHistorico() {
+  el('inpBuscaHistorico').value = '';
+  renderizarHistorico();
+  abrirModal('modalHistorico');
+}
+
+function renderizarHistorico() {
+  const busca = el('inpBuscaHistorico').value.trim().toLowerCase();
+  const lista = lerHistorico().filter((o) =>
+    [o.numero, o.clienteNome, o.veiculoModelo, o.veiculoPlaca].join(' ').toLowerCase().includes(busca)
+  );
+
+  if (lista.length === 0) {
+    el('listaHistorico').innerHTML = `<p class="py-8 text-center text-xs text-gray-400">${busca ? 'Nenhum orçamento encontrado.' : 'Os orçamentos concluídos aparecem aqui.'}</p>`;
     return;
   }
 
-  const numDoc = (document.getElementById('inpNumero')?.value || '#0001').replace(/[^a-zA-Z0-9_-]/g, '');
-  const cliNome = (document.getElementById('inpClienteNome')?.value || 'Cliente')
-    .trim()
-    .replace(/[^a-zA-Z0-9À-ÿ\s_-]/g, '')
-    .replace(/\s+/g, '_');
-  const nomeArquivo = `Comprovante_PREZZOTO_${numDoc}_${cliNome}.pdf`;
+  const classeBotao = 'px-2.5 py-1 text-[11px] font-semibold rounded-md border transition';
+  el('listaHistorico').innerHTML = lista
+    .map((o) => `
+      <div class="bg-[#0e111a] border border-[#23293c] rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-white"><span class="text-amber-400">${escapeHtml(o.numero)}</span> ${escapeHtml(o.clienteNome)}</p>
+          <p class="text-[11px] text-gray-400">${escapeHtml(o.veiculoModelo)} ${escapeHtml((o.veiculoPlaca || '').toUpperCase())} • ${escapeHtml(formatarDataBR(o.data))} • ${formatarMoeda(o.total)}</p>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="abrirDoHistorico(${Number(o.id)})" class="${classeBotao} text-amber-400 border-amber-500/30 hover:bg-amber-500/10">Abrir</button>
+          <button type="button" onclick="duplicarDoHistorico(${Number(o.id)})" class="${classeBotao} text-gray-300 border-[#2f374e] hover:bg-white/5">Duplicar</button>
+          <button type="button" onclick="excluirDoHistorico(${Number(o.id)})" class="${classeBotao} text-rose-400 border-rose-500/30 hover:bg-rose-500/10">Excluir</button>
+        </div>
+      </div>`)
+    .join('');
+}
 
-  let originalHtml = '';
-  if (btnElement) {
-    originalHtml = btnElement.innerHTML;
-    btnElement.disabled = true;
-    btnElement.innerHTML = `<span>Gerando PDF...</span>`;
-  }
+function carregarDoHistorico(id, alteracoes) {
+  const registro = lerHistorico().find((o) => o.id === id);
+  if (!registro || !podeDescartarAtual()) return;
+  aplicarDados({ ...registro, ...alteracoes });
+  fecharModal('modalHistorico');
+  mostrarTela('formulario');
+}
 
-  try {
-    const opt = {
-      margin: [4, 4, 4, 4],
-      filename: nomeArquivo,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true, scrollY: 0 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
+function abrirDoHistorico(id) {
+  carregarDoHistorico(id, {});
+}
 
-    const pdfBlob = await html2pdf().set(opt).from(element).outputPdf('blob');
-    const pdfFile = new File([pdfBlob], nomeArquivo, { type: 'application/pdf' });
+function duplicarDoHistorico(id) {
+  carregarDoHistorico(id, { id: gerarId(), numero: proximoNumero(), data: dataHojeIso() });
+}
 
-    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-      await navigator.share({
-        files: [pdfFile],
-        title: `Comprovante ${numDoc} - Prezzoto Martelinho de Ouro`,
-        text: `Segue o comprovante dos serviços realizados.`
-      });
-    } else {
-      const downloadUrl = URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = nomeArquivo;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-    }
-  } catch (erro) {
-    if (erro.name !== 'AbortError') {
-      console.error('Erro ao gerar PDF do comprovante:', erro);
-      alert('Erro ao gerar o PDF: ' + erro.message);
-    }
-  } finally {
-    if (btnElement) {
-      btnElement.disabled = false;
-      btnElement.innerHTML = originalHtml;
-    }
-  }
+function excluirDoHistorico(id) {
+  const registro = lerHistorico().find((o) => o.id === id);
+  if (!registro || !confirm(`Excluir o orçamento ${registro.numero} de ${registro.clienteNome}? Esta ação não pode ser desfeita.`)) return;
+  gravarHistorico(lerHistorico().filter((o) => o.id !== id));
+  renderizarHistorico();
 }
