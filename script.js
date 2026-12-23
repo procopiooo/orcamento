@@ -58,6 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderizarItensForm();
   atualizarPreview();
   mostrarTela('formulario');
+  esconderCarregando();
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -133,6 +134,18 @@ function carregarImagens() {
     if (alvo.tagName === 'IMG') alvo.src = src;
     else alvo.style.backgroundImage = `url("${src}")`;
   });
+}
+
+/** Mostra a tela de carregamento e espera ela aparecer antes de seguir com o trabalho pesado */
+function mostrarCarregando(texto) {
+  setText('textoCarregando', texto);
+  el('telaCarregando').classList.remove('oculta');
+  return new Promise((pronto) => setTimeout(pronto, 300));
+}
+
+function esconderCarregando() {
+  el('telaCarregando').classList.remove('abertura');
+  el('telaCarregando').classList.add('oculta');
 }
 
 function abrirModal(id) {
@@ -472,11 +485,8 @@ async function compartilharPdf(btnElement) {
   const cliente = valorCampo('clienteNome').replace(/[^a-zA-Z0-9À-ÿ\s_-]/g, '').replace(/\s+/g, '_');
   const nomeArquivo = `${ehComprovante ? 'Comprovante' : 'Orcamento'}_PREZZOTO_${numero}_${cliente}.pdf`;
 
-  const htmlOriginal = btnElement?.innerHTML;
-  if (btnElement) {
-    btnElement.disabled = true;
-    btnElement.innerHTML = '<span>Gerando PDF...</span>';
-  }
+  if (btnElement) btnElement.disabled = true;
+  await mostrarCarregando('Gerando PDF...');
 
   try {
     // A classe modo-pdf fixa o layout de A4 mesmo em telas pequenas
@@ -495,6 +505,8 @@ async function compartilharPdf(btnElement) {
       .from(folha)
       .outputPdf('blob');
 
+    esconderCarregando();
+
     const arquivo = new File([pdfBlob], nomeArquivo, { type: 'application/pdf' });
     if (navigator.canShare?.({ files: [arquivo] })) {
       try {
@@ -510,13 +522,11 @@ async function compartilharPdf(btnElement) {
     el('btnWhatsappPosPdf').classList.toggle('hidden', ehComprovante);
     abrirModal('modalPdfDownload');
   } catch (erro) {
+    esconderCarregando();
     console.error('Erro ao gerar PDF:', erro);
     alert('Não foi possível gerar o PDF: ' + erro.message);
   } finally {
-    if (btnElement) {
-      btnElement.disabled = false;
-      btnElement.innerHTML = htmlOriginal;
-    }
+    if (btnElement) btnElement.disabled = false;
   }
 }
 

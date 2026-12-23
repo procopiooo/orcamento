@@ -58,6 +58,51 @@ body {
 }
 
 /* ==========================================================================
+   TELA DE CARREGAMENTO
+   ========================================================================== */
+#telaCarregando {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  background: #0b0c10;
+  color: #d1d5db;
+  font-size: 0.875rem;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+
+#telaCarregando.oculta {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Se o script falhar na abertura, a tela some sozinha em vez de travar o app */
+#telaCarregando.abertura {
+  animation: liberarTela 0s 10s forwards;
+}
+
+.carregando-giro {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid rgba(245, 158, 11, 0.2);
+  border-top-color: #f59e0b;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes liberarTela {
+  to { visibility: hidden; }
+}
+
+/* ==========================================================================
    FOLHA A4: o layout do PDF e da impressão não depende do tamanho da tela
    ========================================================================== */
 .modo-pdf .folha-corpo { padding: 1.75rem; }

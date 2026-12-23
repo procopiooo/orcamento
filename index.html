@@ -14,6 +14,13 @@
 </head>
 <body class="bg-[#0b0c10] text-gray-200 min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-black">
 
+  <!-- TELA DE CARREGAMENTO (abertura do app e geração do PDF) -->
+  <div id="telaCarregando" class="no-print abertura" role="status" aria-live="polite">
+    <img src="./imagem/logo-web.png" width="220" height="46" alt="Prezzoto Martelinho de Ouro" />
+    <span class="carregando-giro" aria-hidden="true"></span>
+    <p id="textoCarregando">Carregando...</p>
+  </div>
+
   <!-- ======================================================== -->
   <!-- BARRA DE NAVEGAÇÃO SUPERIOR (NO-PRINT)                   -->
   <!-- ======================================================== -->
