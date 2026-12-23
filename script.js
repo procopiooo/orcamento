@@ -399,8 +399,6 @@ function abrirComprovante() {
   }
 
   const cliente = valorCampo('clienteNome');
-  // O comprovante declara quitação, então só é emitido com o pagamento confirmado
-  if (!confirm(`O comprovante declara que o serviço foi quitado.\n\nConfirma o recebimento de ${formatarMoeda(totais.total)} de ${cliente}?`)) return;
 
   const documento = valorCampo('clienteDoc') || 'Não informado';
   const modelo = valorCampo('veiculoModelo');

@@ -66,7 +66,7 @@ Este gerador foi concebido como uma aplicação web moderna, reativa e **100% cl
 - ⚠️ Os dados ficam somente no navegador do aparelho: não há cópia de segurança nem sincronização, e limpar os dados do navegador apaga o histórico. Evite usar em computadores compartilhados, pois o histórico guarda dados de clientes.
 
 ### 7. 🧾 Comprovante de Serviço
-- Recibo com declaração de quitação, emitido após confirmar o recebimento do valor. Não substitui a nota fiscal.
+- Recibo com declaração de quitação do valor total. Não substitui a nota fiscal.
 
 ### 8. ⚡ Zero Instalação e Funcionamento Offline
 - Não requer `npm install`, `docker` nem back-end. Basta dar um duplo clique em `index.html`, mantendo a pasta completa. Só o envio pelo WhatsApp precisa de internet.
