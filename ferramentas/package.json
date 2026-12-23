@@ -1,0 +1,11 @@
+{
+  "name": "gerador-orcamento-prezzoto",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i tailwind.css -o ../vendor/tailwind.css --minify && node embutir-imagens.js"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

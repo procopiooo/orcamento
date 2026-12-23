@@ -83,8 +83,7 @@ orcamento/
 ├── imagens.js             # Imagens embutidas (gerado, não editar)
 ├── imagem/                # Imagens originais e logo-web.png (versão usada no app)
 ├── vendor/                # Tailwind compilado, html2pdf.js e fontes
-├── ferramentas/           # Configuração usada pelo `npm run build`
-└── package.json           # Usado apenas em desenvolvimento
+└── ferramentas/           # Usado apenas em desenvolvimento (`npm run build`)
 ```
 
 ---
@@ -119,6 +118,7 @@ Pronto! A aplicação roda imediatamente de forma 100% offline.
 Ao usar novas classes do Tailwind ou trocar `imagem/logo-web.png` / `imagem/cabecalho.png`, gere os arquivos novamente (requer Node.js):
 
 ```bash
+cd ferramentas
 npm install
 npm run build
 ```
