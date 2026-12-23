@@ -137,11 +137,27 @@ body {
     animation: linhaAbrir 0.45s 0.9s ease-out both;
   }
 
-  .abertura:not(.rapida).oculta .abertura-logo {
+  .abertura:not(.rapida):not(.voando).oculta .abertura-logo {
     transform: scale(1.12);
     transition: transform 0.35s ease-in;
     animation: none;
   }
+}
+
+/* Fim da abertura: o fundo some enquanto o script leva o logo até o topo */
+#telaCarregando.voando {
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 0.5s ease-out;
+}
+
+#telaCarregando.voando.oculta {
+  transition: none;
+}
+
+#telaCarregando.voando .abertura-logo::before,
+#telaCarregando.voando .abertura-logo::after {
+  display: none;
 }
 
 @keyframes logoRevelar {

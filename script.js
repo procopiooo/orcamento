@@ -141,7 +141,7 @@ function carregarImagens() {
 /** Mostra a tela de carregamento e espera ela aparecer antes de seguir com o trabalho pesado */
 function mostrarCarregando(texto) {
   setText('textoCarregando', texto);
-  el('telaCarregando').classList.remove('abertura', 'oculta');
+  el('telaCarregando').classList.remove('abertura', 'voando', 'oculta');
   return new Promise((pronto) => setTimeout(pronto, 300));
 }
 
@@ -155,8 +155,31 @@ async function encerrarAbertura() {
   tela.addEventListener('click', () => tela.classList.contains('abertura') && esconderCarregando());
   const animacao = tela.querySelector('.abertura-logo').getAnimations?.()[0];
   await animacao?.finished.catch(() => {}); // rejeita quando a abertura é pulada
-  // Se um PDF já começou a ser gerado, a tela pertence a ele
+  // Se a abertura foi pulada ou um PDF já começou a ser gerado, não há mais o que animar
+  if (!tela.classList.contains('abertura') || tela.classList.contains('oculta')) return;
+  const voo = animacao && (await levarLogoAoTopo(tela));
   if (tela.classList.contains('abertura')) esconderCarregando();
+  voo?.cancel(); // devolve o logo ao centro para a tela de "Gerando PDF"
+}
+
+/** Move o logo da abertura até a posição e o tamanho exatos do logo do cabeçalho */
+async function levarLogoAoTopo(tela) {
+  const logo = tela.querySelector('.abertura-logo');
+  const destino = el('logoTopo');
+  const de = logo.getBoundingClientRect();
+  const para = destino.getBoundingClientRect();
+  const x = para.left + para.width / 2 - (de.left + de.width / 2);
+  const y = para.top + para.height / 2 - (de.top + de.height / 2);
+
+  destino.style.visibility = 'hidden';
+  tela.classList.add('voando');
+  const voo = logo.animate(
+    [{ transform: 'none' }, { transform: `translate(${x}px, ${y}px) scale(${para.width / de.width})` }],
+    { duration: 700, easing: 'cubic-bezier(0.65, 0, 0.25, 1)', fill: 'forwards' }
+  );
+  await voo.finished.catch(() => {});
+  destino.style.visibility = '';
+  return voo;
 }
 
 function abrirModal(id) {
