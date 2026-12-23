@@ -247,12 +247,34 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label for="inpPagamento" class="block text-xs font-medium text-gray-300 mb-1">Forma de Pagamento</label>
-            <input type="text" id="inpPagamento" value="PIX / Cartão em até 10x sem juros" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="selPagamento" class="block text-xs font-medium text-gray-300 mb-1">Forma de Pagamento</label>
+            <select id="selPagamento" onchange="escolherOpcao('Pagamento')" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition">
+              <option>PIX / Cartão em até 10x sem juros</option>
+              <option>PIX</option>
+              <option>Dinheiro</option>
+              <option>Cartão de débito</option>
+              <option>Cartão de crédito à vista</option>
+              <option>Cartão de crédito em até 10x sem juros</option>
+              <option>50% na entrada e 50% na entrega</option>
+              <option>A combinar</option>
+              <option value="outro">Outro (digitar)...</option>
+            </select>
+            <input type="text" id="inpPagamento" value="PIX / Cartão em até 10x sem juros" aria-label="Digite a forma de pagamento" placeholder="Digite a forma de pagamento" oninput="atualizarPreview()" class="hidden mt-2 w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
-            <label for="inpPrazo" class="block text-xs font-medium text-gray-300 mb-1">Prazo de Execução</label>
-            <input type="text" id="inpPrazo" value="2 a 3 dias úteis após aprovação" oninput="atualizarPreview()" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
+            <label for="selPrazo" class="block text-xs font-medium text-gray-300 mb-1">Prazo de Execução</label>
+            <select id="selPrazo" onchange="escolherOpcao('Prazo')" class="w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition">
+              <option>No mesmo dia</option>
+              <option>1 dia útil após aprovação</option>
+              <option>2 a 3 dias úteis após aprovação</option>
+              <option>4 a 5 dias úteis após aprovação</option>
+              <option>7 dias úteis após aprovação</option>
+              <option>10 dias úteis após aprovação</option>
+              <option>15 dias úteis após aprovação</option>
+              <option>A combinar</option>
+              <option value="outro">Outro (digitar)...</option>
+            </select>
+            <input type="text" id="inpPrazo" value="2 a 3 dias úteis após aprovação" aria-label="Digite o prazo de execução" placeholder="Digite o prazo de execução" oninput="atualizarPreview()" class="hidden mt-2 w-full bg-[#0d0f17] border border-[#292f44] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition" />
           </div>
           <div>
             <label for="inpDesconto" class="block text-xs font-medium text-gray-300 mb-1">Desconto Especial</label>

@@ -385,6 +385,25 @@ function atualizarPreview() {
   salvarRascunho();
 }
 
+/** Menus de pagamento e prazo: o valor fica no input, que só aparece em "Outro (digitar)..." */
+function escolherOpcao(nome) {
+  const opcao = el(`sel${nome}`).value;
+  const input = el(`inp${nome}`);
+  input.value = opcao === 'outro' ? '' : opcao;
+  input.classList.toggle('hidden', opcao !== 'outro');
+  if (opcao === 'outro') input.focus();
+  atualizarPreview();
+}
+
+/** Ajusta o menu ao valor carregado; textos fora da lista aparecem em "Outro" */
+function sincronizarMenu(nome) {
+  const menu = el(`sel${nome}`);
+  const input = el(`inp${nome}`);
+  const naLista = [...menu.options].some((o) => o.value === input.value);
+  menu.value = naLista ? input.value : 'outro';
+  input.classList.toggle('hidden', naLista);
+}
+
 function inserirLaudoPadrao() {
   const campo = el('inpObservacoes');
   campo.value = campo.value.trim() ? `${campo.value.trim()}\n${TEXTO_PADRAO_LAUDO}` : TEXTO_PADRAO_LAUDO;
@@ -603,6 +622,7 @@ function aplicarDados(dados) {
     el(id).value = dados[chave] ?? padrao;
   });
   if (!el('inpData').value) el('inpData').value = dataHojeIso();
+  ['Pagamento', 'Prazo'].forEach(sincronizarMenu);
   orcamentoId = dados.id || gerarId();
   itensOrcamento = normalizarItens(dados.itens);
   renderizarItensForm();
